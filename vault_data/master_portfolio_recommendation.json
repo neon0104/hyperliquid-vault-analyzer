@@ -1,16 +1,16 @@
 {
   "analysis_date": "2026-11-29",
-  "updated_at": "2026-11-29T03:41:39.996824",
+  "updated_at": "2026-11-29T07:39:42.968955",
   "total_capital": 100000.0,
   "regime": "BEAR",
   "cash_reserve_pct": 0.0,
   "cash_reserve_usd": 0.0,
   "portfolio_summary": {
-    "expected_apr": 81.15,
+    "expected_apr": 70.22,
     "portfolio_mdd_estimate": 3.5,
     "target_portfolio_mdd_pct": 8.9,
-    "estimated_monthly_profit_usd": 6762.5,
-    "estimated_annual_profit_usd": 81150.0,
+    "estimated_monthly_profit_usd": 5852.08,
+    "estimated_annual_profit_usd": 70225.0,
     "strategy_framework": "SGRA+ v3.5 High-Alpha Shield (Target MDD 8.9%, 4-Slot 35% Cap, Dual-Tier Skin >=30%/$40k, True-Collapse Emergency Guard [14d<-10% & 7d<-6.5%], 180d Rescue, HWM Principal Shield)"
   },
   "master_portfolio": [
@@ -59,6 +59,28 @@
       "is_dip": false
     },
     {
+      "role": "🚀 ALPHA (고스킨 복리유지)",
+      "name": "Edge & Hedge",
+      "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": 98.3,
+      "ret_14d_pct": 9.95,
+      "mdd": 23.46,
+      "mdd_60d": 6.0,
+      "beta_down": -0.09,
+      "curr_dd": 9.57,
+      "sharpe": 1.67,
+      "sortino": 0.91,
+      "hurst": 0.844,
+      "robustness": 0.482,
+      "leader_ratio_pct": 83.6,
+      "leader_usd": 521748.0,
+      "sgra_score": 0.5044,
+      "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn -0.09 · 60dMDD 6.0%)",
+      "is_dip": false
+    },
+    {
       "role": "🛡️ ANCHOR (저베타 위기방어)",
       "name": "+convexity",
       "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
@@ -78,28 +100,6 @@
       "leader_usd": 387455.0,
       "sgra_score": 0.4978,
       "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn -0.57 · 60dMDD 4.1%)",
-      "is_dip": false
-    },
-    {
-      "role": "CORE · 체질개선 (180d 검증)",
-      "name": "Goon Edging",
-      "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
-      "allocation_pct": 25.0,
-      "allocated_usd": 25000.0,
-      "apr_30d": 142.0,
-      "ret_14d_pct": 1.85,
-      "mdd": 51.06,
-      "mdd_60d": 7.48,
-      "beta_down": -0.7,
-      "curr_dd": 3.09,
-      "sharpe": 2.9,
-      "sortino": 3.02,
-      "hurst": 0.497,
-      "robustness": 0.468,
-      "leader_ratio_pct": 40.9,
-      "leader_usd": 70071.0,
-      "sgra_score": 0.4855,
-      "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn -0.70 · 60dMDD 7.5%)",
       "is_dip": false
     }
   ],
