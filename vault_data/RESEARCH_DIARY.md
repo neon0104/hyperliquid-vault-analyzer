@@ -4,6 +4,23 @@
 
 ---
 
+## 📅 연구 기록: 2026-11-29 19:39:44
+### 🔬 주제: **하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화**
+* **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Frank Sortino (1994)`
+* **수학적 모델**: $Sortino = \frac{R_p - R_f}{\sqrt{\frac{1}{N}\sum_{t=1}^N \min(0, R_t - MAR)^2}}$
+* **핵심 가설**: 상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.
+* **검증 데이터**: `244 days (2026-02-27 ~ 2026-11-29)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Agent RockSteady**: Hurst `0.619` | Sortino `20.08` | Kelly `0.0%` | 30일 APR `33.86%` | Sharpe `2.38`
+  - **Spencer Capital 🐲**: Hurst `0.599` | Sortino `19.88` | Kelly `11.4%` | 30일 APR `42.84%` | Sharpe `4.25`
+  - **OpenClaw**: Hurst `0.553` | Sortino `10.34` | Kelly `19.5%` | 30일 APR `41.97%` | Sharpe `3.02`
+  - **+convexity**: Hurst `0.686` | Sortino `8.1` | Kelly `13.2%` | 30일 APR `159.37%` | Sharpe `3.49`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
+
+---
+
 ## 📅 연구 기록: 2026-11-29 15:39:45
 ### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
 * **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
@@ -237,23 +254,6 @@
   - **Dragon X1**: Hurst `0.709` | Sortino `1.92` | Kelly `9.5%` | 30일 APR `196.72%` | Sharpe `2.45`
   - **+convexity**: Hurst `0.685` | Sortino `8.08` | Kelly `13.0%` | 30일 APR `154.1%` | Sharpe `3.39`
   - **⚛️ Quantum Capital OFFICIAL Algo Vault ⚛**: Hurst `0.629` | Sortino `4.02` | Kelly `15.4%` | 30일 APR `131.58%` | Sharpe `1.88`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-11-27 07:39:39
-### 🔬 주제: **0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징**
-* **레퍼런스 출처**: `GitHub: KellyPortfolio / J.L. Kelly (1956)`
-* **수학적 모델**: $f^* = \gamma \times \frac{p(b+1) - 1}{b} \quad (\gamma = 0.30)$
-* **핵심 가설**: 각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.
-* **검증 데이터**: `242 days (2026-02-27 ~ 2026-11-27)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Cold Process**: Hurst `0.361` | Sortino `3.96` | Kelly `21.1%` | 30일 APR `204.43%` | Sharpe `5.29`
-  - **Bunny**: Hurst `0.649` | Sortino `7.24` | Kelly `20.0%` | 30일 APR `5.98%` | Sharpe `8.23`
-  - **⚛️ Quantum Capital OFFICIAL Algo Vault ⚛**: Hurst `0.629` | Sortino `4.02` | Kelly `15.4%` | 30일 APR `131.58%` | Sharpe `1.88`
-  - **FuturAI Labs - High Sharpe, Low Volatili**: Hurst `0.429` | Sortino `4.48` | Kelly `14.2%` | 30일 APR `18.51%` | Sharpe `9.86`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
