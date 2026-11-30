@@ -4,6 +4,23 @@
 
 ---
 
+## 📅 연구 기록: 2026-11-30 23:39:46
+### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
+* **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
+* **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
+* **핵심 가설**: 볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.
+* **검증 데이터**: `245 days (2026-02-27 ~ 2026-11-30)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **22Cap**: Hurst `0.841` | Sortino `7.48` | Kelly `9.7%` | 30일 APR `19.78%` | Sharpe `3.77`
+  - **Edge & Hedge**: Hurst `0.808` | Sortino `0.85` | Kelly `5.0%` | 30일 APR `68.02%` | Sharpe `1.58`
+  - **+convexity**: Hurst `0.802` | Sortino `8.09` | Kelly `12.9%` | 30일 APR `153.43%` | Sharpe `3.49`
+  - **Crypto Trading Channel**: Hurst `0.79` | Sortino `1.91` | Kelly `2.1%` | 30일 APR `17.07%` | Sharpe `2.1`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
+
+---
+
 ## 📅 연구 기록: 2026-11-30 19:40:20
 ### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
 * **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
@@ -237,23 +254,6 @@
   - **Bunny**: Hurst `0.505` | Sortino `7.06` | Kelly `20.3%` | 30일 APR `6.05%` | Sharpe `8.35`
   - **OpenClaw**: Hurst `0.553` | Sortino `10.34` | Kelly `19.5%` | 30일 APR `41.98%` | Sharpe `3.02`
   - **⚛️ Quantum Capital OFFICIAL Algo Vault ⚛**: Hurst `0.629` | Sortino `4.02` | Kelly `15.4%` | 30일 APR `124.53%` | Sharpe `2.0`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-11-28 11:39:47
-### 🔬 주제: **하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화**
-* **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Frank Sortino (1994)`
-* **수학적 모델**: $Sortino = \frac{R_p - R_f}{\sqrt{\frac{1}{N}\sum_{t=1}^N \min(0, R_t - MAR)^2}}$
-* **핵심 가설**: 상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.
-* **검증 데이터**: `243 days (2026-02-27 ~ 2026-11-28)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Spencer Capital 🐲**: Hurst `0.5` | Sortino `30.52` | Kelly `11.7%` | 30일 APR `26.19%` | Sharpe `4.65`
-  - **Agent RockSteady**: Hurst `0.647` | Sortino `14.28` | Kelly `0.0%` | 30일 APR `23.81%` | Sharpe `2.23`
-  - **OpenClaw**: Hurst `0.553` | Sortino `10.34` | Kelly `19.5%` | 30일 APR `41.98%` | Sharpe `3.02`
-  - **+convexity**: Hurst `0.722` | Sortino `8.06` | Kelly `12.3%` | 30일 APR `157.61%` | Sharpe `3.41`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
