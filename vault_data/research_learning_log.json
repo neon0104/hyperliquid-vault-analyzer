@@ -1,65 +1,5 @@
 [
   {
-    "timestamp": "2026-11-22 19:39:49",
-    "topic_id": "TOPIC_GARCH_VOLATILITY",
-    "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
-    "reference_source": "GitHub: arch / Tim Bollerslev (1986)",
-    "mathematical_formula": "\\sigma_t^2 = \\omega + \\alpha \\epsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2",
-    "hypothesis": "볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.",
-    "validation_dataset": "237 days (2026-02-27 ~ 2026-11-22)",
-    "top_discovered_vaults": [
-      {
-        "name": "V4 Alpha Quantum",
-        "address": "0x4b00ddfdfdaf6295b6d809a5c5d035859e29bb46",
-        "data_days": 102,
-        "hurst": 0.53,
-        "sortino": 8.72,
-        "kelly_f": 13.3,
-        "apr_30d": 186.98,
-        "mdd": 17.63,
-        "sharpe": 3.06,
-        "leader_usd": 9345.09
-      },
-      {
-        "name": "Dragon X1",
-        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
-        "data_days": 190,
-        "hurst": 0.727,
-        "sortino": 2.31,
-        "kelly_f": 13.6,
-        "apr_30d": 217.2,
-        "mdd": 22.6,
-        "sharpe": 2.74,
-        "leader_usd": 13899.25
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 236,
-        "hurst": 0.764,
-        "sortino": 8.43,
-        "kelly_f": 14.2,
-        "apr_30d": 165.02,
-        "mdd": 12.16,
-        "sharpe": 3.45,
-        "leader_usd": 388497.87
-      },
-      {
-        "name": "[Bee] Line",
-        "address": "0xc360c0e450ea1347efe35b01c4c6d500e05aeb30",
-        "data_days": 80,
-        "hurst": 0.453,
-        "sortino": -0.48,
-        "kelly_f": 3.4,
-        "apr_30d": 153.49,
-        "mdd": 25.63,
-        "sharpe": 3.96,
-        "leader_usd": 2118.14
-      }
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-11-22 23:39:56",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
@@ -2995,6 +2935,66 @@
         "mdd": 15.14,
         "sharpe": 2.1,
         "leader_usd": 71308.03
+      }
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-01 03:41:53",
+    "topic_id": "TOPIC_DOWN_RISK_SORTINO",
+    "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
+    "reference_source": "GitHub: Riskfolio-Lib / Frank Sortino (1994)",
+    "mathematical_formula": "Sortino = \\frac{R_p - R_f}{\\sqrt{\\frac{1}{N}\\sum_{t=1}^N \\min(0, R_t - MAR)^2}}",
+    "hypothesis": "상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.",
+    "validation_dataset": "246 days (2026-02-27 ~ 2026-12-01)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 44,
+        "hurst": 0.537,
+        "sortino": 20.73,
+        "kelly_f": 27.6,
+        "apr_30d": 42.02,
+        "mdd": 3.19,
+        "sharpe": 4.09,
+        "leader_usd": 21020.81
+      },
+      {
+        "name": "Agent RockSteady",
+        "address": "0xd321ad79041bdad719ba5ff42fe950e1977df439",
+        "data_days": 22,
+        "hurst": 0.464,
+        "sortino": 17.7,
+        "kelly_f": 0.0,
+        "apr_30d": 26.03,
+        "mdd": 9.98,
+        "sharpe": 2.47,
+        "leader_usd": 752.91
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 245,
+        "hurst": 0.829,
+        "sortino": 8.1,
+        "kelly_f": 14.7,
+        "apr_30d": 148.53,
+        "mdd": 12.16,
+        "sharpe": 3.5,
+        "leader_usd": 388140.59
+      },
+      {
+        "name": "22Cap",
+        "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+        "data_days": 247,
+        "hurst": 0.846,
+        "sortino": 7.43,
+        "kelly_f": 9.0,
+        "apr_30d": 18.24,
+        "mdd": 21.44,
+        "sharpe": 3.76,
+        "leader_usd": 104573.13
       }
     ],
     "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"

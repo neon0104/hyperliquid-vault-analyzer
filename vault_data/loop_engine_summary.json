@@ -1,55 +1,55 @@
 {
-  "timestamp": "2026-11-30T23:39:44.291735",
-  "latest_data_date": "2026-11-30",
+  "timestamp": "2026-12-01T03:41:51.600817",
+  "latest_data_date": "2026-12-01",
   "self_evaluation_24h": {
-    "evaluated_date": "2026-11-30",
-    "referenced_date": "2026-11-29",
-    "portfolio_24h_profit_usd": 29.09,
-    "portfolio_24h_return_pct": 0.0291,
+    "evaluated_date": "2026-12-01",
+    "referenced_date": "2026-11-30",
+    "portfolio_24h_profit_usd": -456.6,
+    "portfolio_24h_return_pct": -0.4566,
     "evaluated_holdings": [
       {
         "vault_name": "Symphony",
         "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
-        "allocated_usd": 26582.91,
-        "actual_24h_gain_usd": -67.37,
-        "actual_24h_return_pct": -0.2534
+        "allocated_usd": 26208.13,
+        "actual_24h_gain_usd": -252.63,
+        "actual_24h_return_pct": -0.9639
+      },
+      {
+        "vault_name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "allocated_usd": 15588.69,
+        "actual_24h_gain_usd": 0.17,
+        "actual_24h_return_pct": 0.0011
       },
       {
         "vault_name": "Akka Hyper AI",
         "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
         "allocated_usd": 35000.0,
-        "actual_24h_gain_usd": 157.68,
-        "actual_24h_return_pct": 0.4505
-      },
-      {
-        "vault_name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "allocated_usd": 14892.08,
-        "actual_24h_gain_usd": 0.24,
-        "actual_24h_return_pct": 0.0016
+        "actual_24h_gain_usd": -0.89,
+        "actual_24h_return_pct": -0.0025
       },
       {
         "vault_name": "Sentiment Edge",
         "address": "0x026a2e082a03200a00a97974b7bf7753ce33540f",
-        "allocated_usd": 23525.01,
-        "actual_24h_gain_usd": -61.46,
-        "actual_24h_return_pct": -0.2613
+        "allocated_usd": 23203.18,
+        "actual_24h_gain_usd": -203.26,
+        "actual_24h_return_pct": -0.876
       }
     ]
   },
   "champion_model": {
     "strategy_name": "SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%)",
     "description": "투트랙 고스킨(>=30%/$20k OR $40k/12%) · 핵심 4슬롯(35%) · 180d 체질개선 · 실질붕괴 비상가드",
-    "total_return_pct": 24.04,
-    "phase_min_return_pct": 1.44,
-    "phase_max_return_pct": 68.68,
+    "total_return_pct": 23.27,
+    "phase_min_return_pct": 1.27,
+    "phase_max_return_pct": 67.92,
     "positive_offsets": "14/14",
-    "cagr_pct": 55.79,
-    "sharpe_ratio": 1.63,
-    "sortino_ratio": 2.58,
+    "cagr_pct": 53.41,
+    "sharpe_ratio": 1.58,
+    "sortino_ratio": 2.49,
     "max_drawdown_pct": 11.73,
-    "calmar_ratio": 4.76,
-    "final_capital": 124041.88
+    "calmar_ratio": 4.55,
+    "final_capital": 123266.43
   },
   "recommended_portfolio": [
     {
@@ -57,112 +57,112 @@
       "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
       "allocation_pct": 35.0,
       "allocation_usd": 35000.0,
-      "apr_30d": 7.24,
+      "apr_30d": 9.03,
       "mdd": 5.33,
       "sharpe_ratio": 2.07,
-      "leader_equity_usd": 90288.86
+      "leader_equity_usd": 89847.48
     },
     {
       "name": "Symphony",
       "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
-      "allocation_pct": 26.21,
-      "allocation_usd": 26208.13,
-      "apr_30d": -11.46,
-      "mdd": 13.68,
-      "sharpe_ratio": 2.89,
-      "leader_equity_usd": 225695.74
+      "allocation_pct": 26.4,
+      "allocation_usd": 26395.47,
+      "apr_30d": -6.57,
+      "mdd": 13.69,
+      "sharpe_ratio": 2.83,
+      "leader_equity_usd": 222922.14
     },
     {
       "name": "Sentiment Edge",
       "address": "0x026a2e082a03200a00a97974b7bf7753ce33540f",
-      "allocation_pct": 23.2,
-      "allocation_usd": 23203.18,
-      "apr_30d": -11.99,
+      "allocation_pct": 23.71,
+      "allocation_usd": 23711.98,
+      "apr_30d": -0.75,
       "mdd": 22.27,
-      "sharpe_ratio": 2.95,
-      "leader_equity_usd": 25489.29
+      "sharpe_ratio": 2.92,
+      "leader_equity_usd": 25201.29
     },
     {
       "name": "OpenClaw",
       "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-      "allocation_pct": 15.59,
-      "allocation_usd": 15588.69,
-      "apr_30d": 40.08,
+      "allocation_pct": 14.89,
+      "allocation_usd": 14892.55,
+      "apr_30d": 42.02,
       "mdd": 3.19,
       "sharpe_ratio": 4.09,
-      "leader_equity_usd": 21020.47
+      "leader_equity_usd": 21020.81
     }
   ],
   "all_tournament_results": [
     {
       "strategy_name": "SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%)",
       "description": "투트랙 고스킨(>=30%/$20k OR $40k/12%) · 핵심 4슬롯(35%) · 180d 체질개선 · 실질붕괴 비상가드",
-      "total_return_pct": 24.04,
-      "phase_min_return_pct": 1.44,
-      "phase_max_return_pct": 68.68,
+      "total_return_pct": 23.27,
+      "phase_min_return_pct": 1.27,
+      "phase_max_return_pct": 67.92,
       "positive_offsets": "14/14",
-      "cagr_pct": 55.79,
-      "sharpe_ratio": 1.63,
-      "sortino_ratio": 2.58,
+      "cagr_pct": 53.41,
+      "sharpe_ratio": 1.58,
+      "sortino_ratio": 2.49,
       "max_drawdown_pct": 11.73,
-      "calmar_ratio": 4.76,
-      "final_capital": 124041.88
+      "calmar_ratio": 4.55,
+      "final_capital": 123266.43
     },
     {
       "strategy_name": "Dynamic Dual Momentum + Volatility Filter",
       "description": "단기 7일 가속도와 중기 30일 APR 모멘텀 추격 + 변동성 역가중",
-      "total_return_pct": -5.81,
-      "phase_min_return_pct": -39.42,
-      "phase_max_return_pct": 23.41,
+      "total_return_pct": -5.44,
+      "phase_min_return_pct": -39.24,
+      "phase_max_return_pct": 23.98,
       "positive_offsets": "4/14",
-      "cagr_pct": -8.29,
-      "sharpe_ratio": -0.16,
-      "sortino_ratio": 0.08,
+      "cagr_pct": -7.59,
+      "sharpe_ratio": -0.12,
+      "sortino_ratio": 0.12,
       "max_drawdown_pct": 19.75,
-      "calmar_ratio": -0.42,
-      "final_capital": 94194.87
+      "calmar_ratio": -0.38,
+      "final_capital": 94564.05
     },
     {
       "strategy_name": "Fractional Kelly 0.3x Optimizer",
       "description": "승률과 손익비를 최적화한 0.3x 부분 켈리 비중 배분",
-      "total_return_pct": -3.0,
-      "phase_min_return_pct": -20.52,
+      "total_return_pct": -2.92,
+      "phase_min_return_pct": -20.47,
       "phase_max_return_pct": 3.18,
       "positive_offsets": "3/14",
-      "cagr_pct": -5.46,
-      "sharpe_ratio": -0.15,
-      "sortino_ratio": -0.15,
+      "cagr_pct": -5.28,
+      "sharpe_ratio": -0.14,
+      "sortino_ratio": -0.13,
       "max_drawdown_pct": 12.27,
-      "calmar_ratio": -0.45,
-      "final_capital": 96998.45
+      "calmar_ratio": -0.43,
+      "final_capital": 97080.97
     },
     {
       "strategy_name": "Mean-Reversion Dip-Buyer Alpha",
       "description": "우량 볼트의 일시적 -1%~-22% 낙폭 구간 역발상 매수",
-      "total_return_pct": -4.25,
-      "phase_min_return_pct": -9.48,
-      "phase_max_return_pct": 5.59,
+      "total_return_pct": -6.1,
+      "phase_min_return_pct": -11.1,
+      "phase_max_return_pct": 3.78,
       "positive_offsets": "1/14",
-      "cagr_pct": -8.02,
-      "sharpe_ratio": -0.26,
-      "sortino_ratio": -0.33,
+      "cagr_pct": -11.39,
+      "sharpe_ratio": -0.44,
+      "sortino_ratio": -0.56,
       "max_drawdown_pct": 14.77,
-      "calmar_ratio": -0.54,
-      "final_capital": 95747.59
+      "calmar_ratio": -0.77,
+      "final_capital": 93903.3
     },
     {
       "strategy_name": "Barbell Skin-In-Game Heavy (60:40)",
       "description": "리더 달러 예치금(log USD) + 초저낙폭 Core 60% + 고수익 Satellite 40%",
-      "total_return_pct": -5.76,
-      "phase_min_return_pct": -14.92,
-      "phase_max_return_pct": 0.94,
+      "total_return_pct": -5.84,
+      "phase_min_return_pct": -15.43,
+      "phase_max_return_pct": 0.91,
       "positive_offsets": "1/14",
-      "cagr_pct": -10.81,
+      "cagr_pct": -10.88,
       "sharpe_ratio": -0.49,
-      "sortino_ratio": -0.59,
+      "sortino_ratio": -0.6,
       "max_drawdown_pct": 12.62,
       "calmar_ratio": -0.86,
-      "final_capital": 94236.49
+      "final_capital": 94164.78
     }
   ]
 }
