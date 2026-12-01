@@ -4,6 +4,23 @@
 
 ---
 
+## 📅 연구 기록: 2026-12-01 11:39:44
+### 🔬 주제: **Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진**
+* **레퍼런스 출처**: `GitHub: skfolio / Shadwick & Keating (2002)`
+* **수학적 모델**: $\Omega(L) = \frac{\int_L^\infty (1-F(x))dx}{\int_{-\infty}^L F(x)dx}$
+* **핵심 가설**: MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.
+* **검증 데이터**: `246 days (2026-02-27 ~ 2026-12-01)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Dragon X1**: Hurst `0.764` | Sortino `2.12` | Kelly `12.0%` | 30일 APR `257.86%` | Sharpe `2.66`
+  - **Cold Process**: Hurst `0.584` | Sortino `4.24` | Kelly `21.2%` | 30일 APR `166.8%` | Sharpe `5.55`
+  - **+convexity**: Hurst `0.829` | Sortino `8.1` | Kelly `14.7%` | 30일 APR `148.53%` | Sharpe `3.5`
+  - **L/S Momentum Strategy**: Hurst `0.66` | Sortino `1.62` | Kelly `8.3%` | 30일 APR `123.35%` | Sharpe `2.12`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
+
+---
+
 ## 📅 연구 기록: 2026-12-01 07:39:40
 ### 🔬 주제: **0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징**
 * **레퍼런스 출처**: `GitHub: KellyPortfolio / J.L. Kelly (1956)`
@@ -237,23 +254,6 @@
   - **Cold Process**: Hurst `0.36` | Sortino `4.12` | Kelly `21.3%` | 30일 APR `174.1%` | Sharpe `5.43`
   - **+convexity**: Hurst `0.686` | Sortino `8.1` | Kelly `13.2%` | 30일 APR `159.37%` | Sharpe `3.49`
   - **L/S Momentum Strategy**: Hurst `0.572` | Sortino `1.66` | Kelly `8.2%` | 30일 APR `150.45%` | Sharpe `2.09`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-11-28 23:39:44
-### 🔬 주제: **칼만 필터(Kalman Filter) 기반 볼트 리더의 시장 베타 추종도 실시간 필터링**
-* **레퍼런스 출처**: `GitHub: pykalman / R.E. Kalman (1960)`
-* **수학적 모델**: $y_t = \alpha_t + \beta_t x_t + \epsilon_t, \quad \beta_t = \beta_{t-1} + \eta_t$
-* **핵심 가설**: 비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.
-* **검증 데이터**: `243 days (2026-02-27 ~ 2026-11-28)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Cold Process**: Hurst `0.438` | Sortino `4.09` | Kelly `21.4%` | 30일 APR `171.26%` | Sharpe `5.34`
-  - **Dragon X1**: Hurst `0.793` | Sortino `1.93` | Kelly `9.5%` | 30일 APR `188.76%` | Sharpe `2.36`
-  - **+convexity**: Hurst `0.722` | Sortino `8.06` | Kelly `12.3%` | 30일 APR `157.61%` | Sharpe `3.41`
-  - **L/S Momentum Strategy**: Hurst `0.68` | Sortino `1.64` | Kelly `8.6%` | 30일 APR `142.26%` | Sharpe `2.08`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
