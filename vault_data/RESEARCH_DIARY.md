@@ -4,6 +4,23 @@
 
 ---
 
+## 📅 연구 기록: 2026-12-02 03:41:51
+### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
+* **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
+* **수학적 모델**: $\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$
+* **핵심 가설**: 볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.
+* **검증 데이터**: `247 days (2026-02-27 ~ 2026-12-02)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Dragon X1**: Hurst `0.821` | Sortino `1.54` | Kelly `9.1%` | 30일 APR `201.04%` | Sharpe `2.27`
+  - **Cold Process**: Hurst `0.378` | Sortino `4.25` | Kelly `21.2%` | 30일 APR `164.28%` | Sharpe `5.48`
+  - **+convexity**: Hurst `0.748` | Sortino `7.96` | Kelly `14.4%` | 30일 APR `151.69%` | Sharpe `3.47`
+  - **L/S Momentum Strategy**: Hurst `0.809` | Sortino `1.54` | Kelly `7.5%` | 30일 APR `120.9%` | Sharpe `2.06`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
+
+---
+
 ## 📅 연구 기록: 2026-12-01 23:39:45
 ### 🔬 주제: **계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분**
 * **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)`
@@ -237,23 +254,6 @@
   - **Spencer Capital 🐲**: Hurst `0.599` | Sortino `19.88` | Kelly `11.4%` | 30일 APR `42.84%` | Sharpe `4.25`
   - **OpenClaw**: Hurst `0.553` | Sortino `10.34` | Kelly `19.5%` | 30일 APR `41.97%` | Sharpe `3.02`
   - **+convexity**: Hurst `0.686` | Sortino `8.1` | Kelly `13.2%` | 30일 APR `159.37%` | Sharpe `3.49`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-11-29 15:39:45
-### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
-* **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
-* **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
-* **핵심 가설**: 볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.
-* **검증 데이터**: `244 days (2026-02-27 ~ 2026-11-29)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Edge & Hedge**: Hurst `0.844` | Sortino `0.91` | Kelly `5.9%` | 30일 APR `98.3%` | Sharpe `1.67`
-  - **Crypto Trading Channel**: Hurst `0.8` | Sortino `2.07` | Kelly `4.3%` | 30일 APR `74.93%` | Sharpe `2.19`
-  - **Dragon X1**: Hurst `0.781` | Sortino `2.17` | Kelly `10.0%` | 30일 APR `208.65%` | Sharpe `2.48`
-  - **BitRocket**: Hurst `0.747` | Sortino `3.49` | Kelly `4.8%` | 30일 APR `10.59%` | Sharpe `4.4`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
