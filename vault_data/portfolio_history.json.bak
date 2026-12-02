@@ -15236,5 +15236,108 @@
         "leader_eq": 0.09427973040809745
       }
     ]
+  },
+  "2026-11-11": {
+    "portfolio_value": 185052.29,
+    "daily_pnl": -220.53,
+    "daily_return_pct": -0.119,
+    "cumulative_pnl": 85052.29,
+    "cumulative_pct": 85.0523,
+    "max_equity_ever": 186142.16,
+    "mdd_pct": 0.5855,
+    "risk_score": 0.4296,
+    "n_vaults": 10,
+    "vaults": [
+      {
+        "name": "Growi HF",
+        "address": "0x1e37a337ed460039d1b15bd3bc489de789768d5e",
+        "alloc_pct": 23.98,
+        "apr_30d": -45.77,
+        "robustness": 0.9067,
+        "undervalue": 1.0,
+        "leader_eq": 0.05064322285227081
+      },
+      {
+        "name": "Mad Scientists",
+        "address": "0x565b1c32936bdaa526947178acc95c5b08cfacc4",
+        "alloc_pct": 9.21,
+        "apr_30d": -59.46,
+        "robustness": 0.803,
+        "undervalue": 1.0,
+        "leader_eq": 0.29263975970648426
+      },
+      {
+        "name": "PF1",
+        "address": "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",
+        "alloc_pct": 3.92,
+        "apr_30d": -34.45,
+        "robustness": 0.7886,
+        "undervalue": 1.0,
+        "leader_eq": 0.08213018131951637
+      },
+      {
+        "name": "Hype U-Boat",
+        "address": "0xccee00943de1dc5e9f80aad18d8a9fb6ff5b51b5",
+        "alloc_pct": 5.12,
+        "apr_30d": 21.49,
+        "robustness": 0.7672,
+        "undervalue": 1.019,
+        "leader_eq": 0.055913548025300956
+      },
+      {
+        "name": "Loop Fund",
+        "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
+        "alloc_pct": 7.77,
+        "apr_30d": -83.76,
+        "robustness": 0.7401,
+        "undervalue": 1.0,
+        "leader_eq": 0.9145587580929548
+      },
+      {
+        "name": "Danny Ocean",
+        "address": "0x04c8e82bbd0a33d3179e767c262223f50e74f7d2",
+        "alloc_pct": 23.65,
+        "apr_30d": 3.69,
+        "robustness": 0.6531,
+        "undervalue": 0.755,
+        "leader_eq": 0.6101678796938363
+      },
+      {
+        "name": "69 Jump Street",
+        "address": "0xa844d7ac9fa3424c4fd38a25baa23e460ec3e802",
+        "alloc_pct": 6.0,
+        "apr_30d": -5.95,
+        "robustness": 0.5577,
+        "undervalue": 1.0,
+        "leader_eq": 0.07819893388428234
+      },
+      {
+        "name": "Sentiment Edge ",
+        "address": "0xb7e7d0fdeff5473ed6ef8d3a762d096a040dbb18",
+        "alloc_pct": 7.07,
+        "apr_30d": -79.58,
+        "robustness": 0.4642,
+        "undervalue": 1.0,
+        "leader_eq": 0.25909787666125
+      },
+      {
+        "name": "Stratwise Multi-Asset Public",
+        "address": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
+        "alloc_pct": 0.36,
+        "apr_30d": -0.57,
+        "robustness": 0.5423,
+        "undervalue": 1.0,
+        "leader_eq": 0.18454747163977586
+      },
+      {
+        "name": "Gucky_1coin_1dot5x",
+        "address": "0xd2f03635901956b950737bbf02463dfad9f2e9e1",
+        "alloc_pct": 12.92,
+        "apr_30d": -117.05,
+        "robustness": 0.6031,
+        "undervalue": 1.0,
+        "leader_eq": 0.09429810529046188
+      }
+    ]
   }
 }
