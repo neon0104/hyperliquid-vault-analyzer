@@ -4,6 +4,23 @@
 
 ---
 
+## 📅 연구 기록: 2026-12-02 15:39:45
+### 🔬 주제: **0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징**
+* **레퍼런스 출처**: `GitHub: KellyPortfolio / J.L. Kelly (1956)`
+* **수학적 모델**: $f^* = \gamma \times \frac{p(b+1) - 1}{b} \quad (\gamma = 0.30)$
+* **핵심 가설**: 각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.
+* **검증 데이터**: `247 days (2026-02-27 ~ 2026-12-02)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **OpenClaw**: Hurst `0.541` | Sortino `20.74` | Kelly `27.6%` | 30일 APR `41.99%` | Sharpe `4.09`
+  - **Cold Process**: Hurst `0.378` | Sortino `4.25` | Kelly `21.2%` | 30일 APR `164.28%` | Sharpe `5.48`
+  - **Bunny**: Hurst `0.573` | Sortino `3.09` | Kelly `20.1%` | 30일 APR `2.77%` | Sharpe `7.94`
+  - **FuturAI Labs - High Sharpe, Low Volatili**: Hurst `0.385` | Sortino `4.27` | Kelly `15.3%` | 30일 APR `14.32%` | Sharpe `9.42`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
+
+---
+
 ## 📅 연구 기록: 2026-12-02 11:39:46
 ### 🔬 주제: **하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화**
 * **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Frank Sortino (1994)`
@@ -230,23 +247,6 @@
 * **레퍼런스 출처**: `GitHub: pykalman / R.E. Kalman (1960)`
 * **수학적 모델**: $y_t = \alpha_t + \beta_t x_t + \epsilon_t, \quad \beta_t = \beta_{t-1} + \eta_t$
 * **핵심 가설**: 비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.
-* **검증 데이터**: `245 days (2026-02-27 ~ 2026-11-30)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Cold Process**: Hurst `0.412` | Sortino `4.23` | Kelly `21.3%` | 30일 APR `186.79%` | Sharpe `5.4`
-  - **Dragon X1**: Hurst `0.664` | Sortino `1.91` | Kelly `10.9%` | 30일 APR `176.94%` | Sharpe `2.51`
-  - **+convexity**: Hurst `0.802` | Sortino `8.09` | Kelly `12.9%` | 30일 APR `153.43%` | Sharpe `3.49`
-  - **L/S Momentum Strategy**: Hurst `0.585` | Sortino `1.6` | Kelly `6.8%` | 30일 APR `115.49%` | Sharpe `2.08`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-11-30 03:41:48
-### 🔬 주제: **Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진**
-* **레퍼런스 출처**: `GitHub: skfolio / Shadwick & Keating (2002)`
-* **수학적 모델**: $\Omega(L) = \frac{\int_L^\infty (1-F(x))dx}{\int_{-\infty}^L F(x)dx}$
-* **핵심 가설**: MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.
 * **검증 데이터**: `245 days (2026-02-27 ~ 2026-11-30)`
 
 #### 🧪 실증 발견 및 온체인 볼트 분석 결과:
