@@ -15415,5 +15415,72 @@
         "leader_eq": 0.35011327899422956
       }
     ]
+  },
+  "2026-12-04": {
+    "portfolio_value": 185479.48,
+    "daily_pnl": 202.02,
+    "daily_return_pct": 0.109,
+    "cumulative_pnl": 85479.48,
+    "cumulative_pct": 85.4795,
+    "max_equity_ever": 186142.16,
+    "mdd_pct": 0.356,
+    "risk_score": 0.4363,
+    "n_vaults": 6,
+    "vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "alloc_pct": 19.6,
+        "apr_30d": 43.9,
+        "robustness": 0.953,
+        "undervalue": 1.037,
+        "leader_eq": 0.9425178942849264
+      },
+      {
+        "name": "Cold Process",
+        "address": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
+        "alloc_pct": 20.05,
+        "apr_30d": 174.28,
+        "robustness": 0.7291,
+        "undervalue": 1.17,
+        "leader_eq": 0.050000899391738386
+      },
+      {
+        "name": "Loop Fund",
+        "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
+        "alloc_pct": 1.71,
+        "apr_30d": -104.53,
+        "robustness": 0.7139,
+        "undervalue": 1.0,
+        "leader_eq": 0.718349324350016
+      },
+      {
+        "name": "Hype U-Boat",
+        "address": "0xccee00943de1dc5e9f80aad18d8a9fb6ff5b51b5",
+        "alloc_pct": 6.05,
+        "apr_30d": 112.32,
+        "robustness": 0.6892,
+        "undervalue": 1.067,
+        "leader_eq": 0.05232176832070946
+      },
+      {
+        "name": "69 Jump Street",
+        "address": "0xa844d7ac9fa3424c4fd38a25baa23e460ec3e802",
+        "alloc_pct": 2.59,
+        "apr_30d": -41.01,
+        "robustness": 0.6874,
+        "undervalue": 1.0,
+        "leader_eq": 0.15995930261922528
+      },
+      {
+        "name": "Sentiment Edge ",
+        "address": "0xb7e7d0fdeff5473ed6ef8d3a762d096a040dbb18",
+        "alloc_pct": 50.0,
+        "apr_30d": -15.39,
+        "robustness": 0.4304,
+        "undervalue": 1.0,
+        "leader_eq": 0.2488040400623762
+      }
+    ]
   }
 }
