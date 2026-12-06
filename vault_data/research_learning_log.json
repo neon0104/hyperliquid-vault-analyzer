@@ -1,65 +1,5 @@
 [
   {
-    "timestamp": "2026-11-28 11:39:47",
-    "topic_id": "TOPIC_DOWN_RISK_SORTINO",
-    "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
-    "reference_source": "GitHub: Riskfolio-Lib / Frank Sortino (1994)",
-    "mathematical_formula": "Sortino = \\frac{R_p - R_f}{\\sqrt{\\frac{1}{N}\\sum_{t=1}^N \\min(0, R_t - MAR)^2}}",
-    "hypothesis": "상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.",
-    "validation_dataset": "243 days (2026-02-27 ~ 2026-11-28)",
-    "top_discovered_vaults": [
-      {
-        "name": "Spencer Capital 🐲",
-        "address": "0x3f08aa5ba8876e41418c89ee39525f94e42b7e6b",
-        "data_days": 11,
-        "hurst": 0.5,
-        "sortino": 30.52,
-        "kelly_f": 11.7,
-        "apr_30d": 26.19,
-        "mdd": 0.76,
-        "sharpe": 4.65,
-        "leader_usd": 9592.01
-      },
-      {
-        "name": "Agent RockSteady",
-        "address": "0xd321ad79041bdad719ba5ff42fe950e1977df439",
-        "data_days": 19,
-        "hurst": 0.647,
-        "sortino": 14.28,
-        "kelly_f": 0.0,
-        "apr_30d": 23.81,
-        "mdd": 9.98,
-        "sharpe": 2.23,
-        "leader_usd": 744.83
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 44,
-        "hurst": 0.553,
-        "sortino": 10.34,
-        "kelly_f": 19.5,
-        "apr_30d": 41.98,
-        "mdd": 9.03,
-        "sharpe": 3.02,
-        "leader_usd": 21020.13
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 242,
-        "hurst": 0.722,
-        "sortino": 8.06,
-        "kelly_f": 12.3,
-        "apr_30d": 157.61,
-        "mdd": 12.16,
-        "sharpe": 3.41,
-        "leader_usd": 387019.03
-      }
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-11-28 15:39:48",
     "topic_id": "TOPIC_FRACTIONAL_KELLY",
     "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
@@ -3090,6 +3030,73 @@
         "mdd": 4.55,
         "sharpe": 3.32,
         "leader_usd": 15428.2
+      }
+    ],
+    "live_alpha_alerts_count": 1,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "69 Jump Street"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-06 11:39:47",
+    "topic_id": "TOPIC_CALMAR_OMEGA_BARBELL",
+    "topic_title": "Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진",
+    "reference_source": "GitHub: skfolio / Shadwick & Keating (2002)",
+    "mathematical_formula": "\\Omega(L) = \\frac{\\int_L^\\infty (1-F(x))dx}{\\int_{-\\infty}^L F(x)dx}",
+    "hypothesis": "MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.",
+    "validation_dataset": "251 days (2026-02-27 ~ 2026-12-06)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 44,
+        "hurst": 0.652,
+        "sortino": 15.94,
+        "kelly_f": 25.6,
+        "apr_30d": 527.15,
+        "mdd": 3.19,
+        "sharpe": 4.13,
+        "leader_usd": 35227.03
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 49,
+        "hurst": 0.706,
+        "sortino": 14.52,
+        "kelly_f": 28.9,
+        "apr_30d": 615.16,
+        "mdd": 0.02,
+        "sharpe": 3.39,
+        "leader_usd": 5445.38
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 229,
+        "hurst": 0.776,
+        "sortino": 11.84,
+        "kelly_f": 16.5,
+        "apr_30d": 257.58,
+        "mdd": 12.16,
+        "sharpe": 3.88,
+        "leader_usd": 433399.61
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 228,
+        "hurst": 0.609,
+        "sortino": 8.5,
+        "kelly_f": 21.2,
+        "apr_30d": 327.43,
+        "mdd": 3.69,
+        "sharpe": 3.71,
+        "leader_usd": 1959.78
       }
     ],
     "live_alpha_alerts_count": 1,
