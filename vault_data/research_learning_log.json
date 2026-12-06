@@ -1,65 +1,5 @@
 [
   {
-    "timestamp": "2026-11-29 03:41:37",
-    "topic_id": "TOPIC_ALPHA_DECAY_HALF_LIFE",
-    "topic_title": "알파 감쇄 반감기(Alpha Decay Half-Life) 모델을 통한 선제적 익절/손절 타이밍",
-    "reference_source": "GitHub: QuantConnect / Z. Kakushadze & J.A. Serur (2018)",
-    "mathematical_formula": "t_{1/2} = \\frac{\\ln(2)}{\\lambda}",
-    "hypothesis": "TVL 급증으로 인한 슬리피지 증가 및 전략 복제로 발생하는 알파 감쇄 곡선을 지수 감쇄 모델($A(t) = A_0 e^{-\\lambda t}$)로 추적하여 최적의 이탈 시점을 산출함.",
-    "validation_dataset": "244 days (2026-02-27 ~ 2026-11-29)",
-    "top_discovered_vaults": [
-      {
-        "name": "Dragon X1",
-        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
-        "data_days": 197,
-        "hurst": 0.781,
-        "sortino": 2.17,
-        "kelly_f": 10.0,
-        "apr_30d": 208.65,
-        "mdd": 22.6,
-        "sharpe": 2.48,
-        "leader_usd": 13913.19
-      },
-      {
-        "name": "Cold Process",
-        "address": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
-        "data_days": 229,
-        "hurst": 0.36,
-        "sortino": 4.12,
-        "kelly_f": 21.3,
-        "apr_30d": 174.1,
-        "mdd": 13.04,
-        "sharpe": 5.43,
-        "leader_usd": 13518.94
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 243,
-        "hurst": 0.686,
-        "sortino": 8.1,
-        "kelly_f": 13.2,
-        "apr_30d": 159.37,
-        "mdd": 12.16,
-        "sharpe": 3.49,
-        "leader_usd": 387455.29
-      },
-      {
-        "name": "L/S Momentum Strategy",
-        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
-        "data_days": 245,
-        "hurst": 0.572,
-        "sortino": 1.66,
-        "kelly_f": 8.2,
-        "apr_30d": 150.45,
-        "mdd": 29.74,
-        "sharpe": 2.09,
-        "leader_usd": 12451.88
-      }
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-11-29 07:39:40",
     "topic_id": "TOPIC_HRP_HIERARCHICAL",
     "topic_title": "계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분",
@@ -3118,6 +3058,73 @@
         "mdd": 3.69,
         "sharpe": 3.71,
         "leader_usd": 1959.78
+      }
+    ],
+    "live_alpha_alerts_count": 1,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "69 Jump Street"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-07 03:41:55",
+    "topic_id": "TOPIC_GARCH_VOLATILITY",
+    "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
+    "reference_source": "GitHub: arch / Tim Bollerslev (1986)",
+    "mathematical_formula": "\\sigma_t^2 = \\omega + \\alpha \\epsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2",
+    "hypothesis": "볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.",
+    "validation_dataset": "252 days (2026-02-27 ~ 2026-12-07)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 44,
+        "hurst": 0.652,
+        "sortino": 15.94,
+        "kelly_f": 25.6,
+        "apr_30d": 526.14,
+        "mdd": 3.19,
+        "sharpe": 4.13,
+        "leader_usd": 35234.77
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 49,
+        "hurst": 0.699,
+        "sortino": 14.42,
+        "kelly_f": 28.9,
+        "apr_30d": 703.07,
+        "mdd": 0.02,
+        "sharpe": 3.46,
+        "leader_usd": 5447.82
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 230,
+        "hurst": 0.761,
+        "sortino": 11.08,
+        "kelly_f": 14.4,
+        "apr_30d": 221.5,
+        "mdd": 12.16,
+        "sharpe": 3.84,
+        "leader_usd": 429497.48
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 229,
+        "hurst": 0.608,
+        "sortino": 8.57,
+        "kelly_f": 21.2,
+        "apr_30d": 355.06,
+        "mdd": 3.69,
+        "sharpe": 3.75,
+        "leader_usd": 1971.05
       }
     ],
     "live_alpha_alerts_count": 1,
