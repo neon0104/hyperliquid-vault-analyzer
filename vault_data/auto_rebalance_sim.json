@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-07",
-  "days": 194,
+  "period": "2026-05-27 to 2026-12-08",
+  "days": 195,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -196,22 +196,23 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
-    "2026-12-07"
+    "2026-12-07",
+    "2026-12-08"
   ],
   "initial_capital": 100000.0,
-  "final_value": 148349.5,
-  "total_return": 48.35,
-  "cagr": 110.02,
+  "final_value": 143395.28,
+  "total_return": 43.4,
+  "cagr": 96.34,
   "mdd": -4.15,
-  "mean_offset_mdd": -6.29,
+  "mean_offset_mdd": -6.52,
   "worst_offset_mdd": -11.36,
-  "sharpe": 4.06,
-  "sortino": 8.61,
-  "calmar": 17.49,
-  "win_rate": 53.6,
-  "fees": 7310.59,
+  "sharpe": 3.6,
+  "sortino": 7.0,
+  "calmar": 14.77,
+  "win_rate": 53.3,
+  "fees": 7362.53,
   "positive_offsets": "14/14",
-  "ejection_count": 6,
+  "ejection_count": 7,
   "rebalance_count": 14,
   "strategy": {
     "name": "🏆 SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9% · 4슬롯 35% · 실질붕괴 비상가드 · 10% HWM · 14-Offset 전위상 평균)",
@@ -410,9 +411,10 @@
       145838.61,
       145894.86,
       146157.89,
-      148349.5
+      148349.5,
+      143395.28
     ],
-    "fees": 7310.59,
+    "fees": 7362.53,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -647,6 +649,17 @@
         "redeemed_amount": 33169.71,
         "realized_profit": -1032.64,
         "fee_paid": 16.59,
+        "action": "USDC 안전 회수 및 SGRA+ v3.5 핵심 4슬롯 재배분"
+      },
+      {
+        "date": "2026-12-08",
+        "vault_name": "Loop Fund",
+        "vault_address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
+        "type": "CORE_SGRA_V35",
+        "reason": "실질 붕괴 비상가드 (14d -16.8%, 7d -14.2%, DD 29.3%)",
+        "redeemed_amount": 13533.78,
+        "realized_profit": -3472.37,
+        "fee_paid": 6.77,
         "action": "USDC 안전 회수 및 SGRA+ v3.5 핵심 4슬롯 재배분"
       }
     ],
@@ -10736,16 +10749,77 @@
             "return_pct": 14.79
           }
         ]
+      },
+      "2026-12-08": {
+        "total_value": 136687.49,
+        "total_return": 36.69,
+        "cash": 2.0,
+        "holdings": [
+          {
+            "name": "Akka Hyper AI",
+            "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+            "type": "CORE_SGRA_V35",
+            "amount": 36329.52,
+            "cost": 36472.5,
+            "profit": -142.98,
+            "return_pct": -0.39
+          },
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 33808.23,
+            "cost": 33152.84,
+            "profit": 655.39,
+            "return_pct": 1.98
+          },
+          {
+            "name": "+convexity",
+            "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 37431.18,
+            "cost": 34323.08,
+            "profit": 3108.09,
+            "return_pct": 9.06
+          },
+          {
+            "name": "Goon Edging",
+            "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+            "type": "CORE_SGRA_V35",
+            "amount": 18192.9,
+            "cost": 17006.15,
+            "profit": 1186.75,
+            "return_pct": 6.98
+          },
+          {
+            "name": "Edge & Hedge",
+            "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+            "type": "CORE_SGRA_V35",
+            "amount": 5461.83,
+            "cost": 5461.83,
+            "profit": 0.0,
+            "return_pct": 0.0
+          },
+          {
+            "name": "OpenClaw",
+            "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 5461.83,
+            "cost": 5461.83,
+            "profit": 0.0,
+            "return_pct": 0.0
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 86914.72,
-    "total_return": -13.09,
-    "cagr": -23.19,
+    "final_value": 86326.0,
+    "total_return": -13.67,
+    "cagr": -24.06,
     "mdd": -29.06,
-    "sharpe": -0.85,
+    "sharpe": -0.9,
     "values": [
       100000.0,
       98779.88,
@@ -10941,14 +11015,15 @@
       90077.12,
       87554.83,
       83607.05,
-      86914.72
+      86914.72,
+      86326.0
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 53.6,
-    "cumulative_fees_paid": "$7,310.59",
-    "volatility_drag_reduction": "24.9% p.p. MDD 방어 (개별 오프셋 평균 6.29%)",
-    "alpha_over_benchmark": "+61.43% p.p.",
-    "status": "VALIDATED — 무결 패널(194일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +48.35% (CAGR +110.0%, Sharpe 4.06, 위상평균 MDD -4.15%, 개별오프셋 평균 MDD -6.29%)"
+    "accuracy_rate": 53.3,
+    "cumulative_fees_paid": "$7,362.53",
+    "volatility_drag_reduction": "24.9% p.p. MDD 방어 (개별 오프셋 평균 6.52%)",
+    "alpha_over_benchmark": "+57.07% p.p.",
+    "status": "VALIDATED — 무결 패널(195일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +43.40% (CAGR +96.3%, Sharpe 3.60, 위상평균 MDD -4.15%, 개별오프셋 평균 MDD -6.52%)"
   }
 }
