@@ -1,65 +1,5 @@
 [
   {
-    "timestamp": "2026-11-30 15:39:32",
-    "topic_id": "TOPIC_HRP_HIERARCHICAL",
-    "topic_title": "계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분",
-    "reference_source": "GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)",
-    "mathematical_formula": "w_i = w_i \\times \\frac{V_i^{-1}}{\\sum V_j^{-1}}",
-    "hypothesis": "전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.",
-    "validation_dataset": "245 days (2026-02-27 ~ 2026-11-30)",
-    "top_discovered_vaults": [
-      {
-        "name": "Cold Process",
-        "address": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
-        "data_days": 230,
-        "hurst": 0.412,
-        "sortino": 4.23,
-        "kelly_f": 21.3,
-        "apr_30d": 186.79,
-        "mdd": 13.04,
-        "sharpe": 5.4,
-        "leader_usd": 13621.42
-      },
-      {
-        "name": "Dragon X1",
-        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
-        "data_days": 198,
-        "hurst": 0.664,
-        "sortino": 1.91,
-        "kelly_f": 10.9,
-        "apr_30d": 176.94,
-        "mdd": 22.6,
-        "sharpe": 2.51,
-        "leader_usd": 13665.84
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 244,
-        "hurst": 0.802,
-        "sortino": 8.09,
-        "kelly_f": 12.9,
-        "apr_30d": 153.43,
-        "mdd": 12.16,
-        "sharpe": 3.49,
-        "leader_usd": 387824.78
-      },
-      {
-        "name": "L/S Momentum Strategy",
-        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
-        "data_days": 246,
-        "hurst": 0.585,
-        "sortino": 1.6,
-        "kelly_f": 6.8,
-        "apr_30d": 115.49,
-        "mdd": 29.74,
-        "sharpe": 2.08,
-        "leader_usd": 12358.57
-      }
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-11-30 19:40:20",
     "topic_id": "TOPIC_GARCH_VOLATILITY",
     "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
@@ -3181,6 +3121,73 @@
         "mdd": 3.69,
         "sharpe": 3.74,
         "leader_usd": 1981.43
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "69 Jump Street"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-08 15:39:43",
+    "topic_id": "TOPIC_HURST_EXPONENT",
+    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
+    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
+    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
+    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
+    "validation_dataset": "253 days (2026-02-27 ~ 2026-12-08)",
+    "top_discovered_vaults": [
+      {
+        "name": "-VectorZero-",
+        "address": "0x241ba250828c6a1289330aeec301e7bdcef31a43",
+        "data_days": 230,
+        "hurst": 0.9,
+        "sortino": -0.96,
+        "kelly_f": 0.0,
+        "apr_30d": 8.4,
+        "mdd": 30.55,
+        "sharpe": 4.52,
+        "leader_usd": 30192.93
+      },
+      {
+        "name": "L/S Momentum Strategy",
+        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
+        "data_days": 233,
+        "hurst": 0.875,
+        "sortino": 1.9,
+        "kelly_f": 9.1,
+        "apr_30d": 170.43,
+        "mdd": 29.74,
+        "sharpe": 2.21,
+        "leader_usd": 12869.92
+      },
+      {
+        "name": "Dragon X1",
+        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
+        "data_days": 185,
+        "hurst": 0.852,
+        "sortino": 3.46,
+        "kelly_f": 12.5,
+        "apr_30d": 329.81,
+        "mdd": 22.6,
+        "sharpe": 3.42,
+        "leader_usd": 15461.19
+      },
+      {
+        "name": "GeorgV Copytrading",
+        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+        "data_days": 156,
+        "hurst": 0.81,
+        "sortino": 1.43,
+        "kelly_f": 1.7,
+        "apr_30d": 132.48,
+        "mdd": 26.08,
+        "sharpe": 4.38,
+        "leader_usd": 47158.92
       }
     ],
     "live_alpha_alerts_count": 3,
