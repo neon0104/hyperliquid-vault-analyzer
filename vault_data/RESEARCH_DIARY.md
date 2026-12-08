@@ -4,7 +4,7 @@
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-08 07:39:51 | 국면: `BEAR`)
+## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-08 11:55:45 | 국면: `BEAR`)
 - 스캔 대상: `71개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `13개`
 
 ### 🚨 실시간 리스크·함정 경보
@@ -13,15 +13,32 @@
 - **[WARN] `CAPITAL_EXODUS` — OpenClaw**: 자금 이탈 감지 (30d 리더 순유출 -56.7%, 14d 팔로워 순유출 +435.7%)
 
 ### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
-- **Cold Process** (`TVL $274,329`, Skin `5.0%`): 180d `+69.8%` · 60d `+19.7%` · OLS `+12.04%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.12`, uPnL +0.02%
-- **+convexity** (`TVL $1,814,651`, Skin `23.6%`): 180d `+44.4%` · 60d `+32.3%` · OLS `+5.59%/월 (R²=0.70)` · MDD `12.2%` · 보유최대상관 `+0.59`, uPnL +2.02%
-- **Passivbot Canon** (`TVL $46,912`, Skin `5.0%`): 180d `+27.4%` · 60d `+20.9%` · OLS `+4.21%/월 (R²=0.88)` · MDD `8.6%` · 보유최대상관 `+0.25`, uPnL -0.19%
+- **Cold Process** (`TVL $274,329`, Skin `5.0%`): 180d `+69.8%` · 60d `+19.7%` · OLS `+12.04%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.12`, uPnL -0.02%
+- **+convexity** (`TVL $1,814,651`, Skin `23.6%`): 180d `+44.4%` · 60d `+32.3%` · OLS `+5.59%/월 (R²=0.70)` · MDD `12.2%` · 보유최대상관 `+0.59`, uPnL +1.97%
+- **Passivbot Canon** (`TVL $46,912`, Skin `5.0%`): 180d `+27.4%` · 60d `+20.9%` · OLS `+4.21%/월 (R²=0.88)` · MDD `8.6%` · 보유최대상관 `+0.25`, uPnL -0.18%
 - **69 Jump Street** (`TVL $185,403`, Skin `16.1%`): 180d `+10.8%` · 60d `+0.6%` · OLS `+2.56%/월 (R²=0.76)` · MDD `10.0%` · 보유최대상관 `+0.48`, uPnL +0.00%
 
 ### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
 - **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
 - **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
 - **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+
+---
+
+## 📅 연구 기록: 2026-12-08 11:55:45
+### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
+* **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
+* **수학적 모델**: $\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$
+* **핵심 가설**: 볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.
+* **검증 데이터**: `253 days (2026-02-27 ~ 2026-12-08)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **+convexity**: Hurst `0.753` | Sortino `10.95` | Kelly `14.2%` | 30일 APR `213.04%` | Sharpe `3.79`
+  - **OpenClaw**: Hurst `0.566` | Sortino `11.03` | Kelly `21.3%` | 30일 APR `467.22%` | Sharpe `3.42`
+  - **Bunny**: Hurst `0.569` | Sortino `11.26` | Kelly `26.6%` | 30일 APR `736.37%` | Sharpe `2.98`
+  - **BitRocket**: Hurst `0.604` | Sortino `8.65` | Kelly `21.2%` | 30일 APR `334.63%` | Sharpe `3.74`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -258,23 +275,6 @@
   - **Bunny**: Hurst `0.706` | Sortino `14.52` | Kelly `28.9%` | 30일 APR `615.16%` | Sharpe `3.39`
   - **+convexity**: Hurst `0.776` | Sortino `11.84` | Kelly `16.5%` | 30일 APR `257.58%` | Sharpe `3.88`
   - **FuturAI Labs - High Sharpe, Medium Volat**: Hurst `0.873` | Sortino `8.73` | Kelly `20.1%` | 30일 APR `114.83%` | Sharpe `3.32`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-05 23:39:57
-### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
-* **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
-* **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
-* **핵심 가설**: 볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.
-* **검증 데이터**: `250 days (2026-02-27 ~ 2026-12-05)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Abs Return Sophon Quant**: Hurst `0.863` | Sortino `0.0` | Kelly `3.7%` | 30일 APR `31.77%` | Sharpe `-1.73`
-  - **QKS**: Hurst `0.813` | Sortino `-0.85` | Kelly `5.7%` | 30일 APR `133.58%` | Sharpe `-0.32`
-  - **L/S Momentum Strategy**: Hurst `0.799` | Sortino `1.87` | Kelly `10.6%` | 30일 APR `158.22%` | Sharpe `2.2`
-  - **BitRocket**: Hurst `0.767` | Sortino `5.01` | Kelly `20.1%` | 30일 APR `84.52%` | Sharpe `4.68`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
