@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-08",
-  "days": 195,
+  "period": "2026-05-27 to 2026-12-09",
+  "days": 196,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -197,23 +197,24 @@
     "2026-12-05",
     "2026-12-06",
     "2026-12-07",
-    "2026-12-08"
+    "2026-12-08",
+    "2026-12-09"
   ],
   "initial_capital": 100000.0,
-  "final_value": 143395.28,
-  "total_return": 43.4,
-  "cagr": 96.34,
+  "final_value": 143570.67,
+  "total_return": 43.57,
+  "cagr": 96.11,
   "mdd": -4.15,
   "mean_offset_mdd": -6.52,
   "worst_offset_mdd": -11.36,
   "sharpe": 3.6,
   "sortino": 7.0,
-  "calmar": 14.77,
-  "win_rate": 53.3,
-  "fees": 7362.53,
+  "calmar": 14.73,
+  "win_rate": 53.6,
+  "fees": 7402.4,
   "positive_offsets": "14/14",
   "ejection_count": 7,
-  "rebalance_count": 14,
+  "rebalance_count": 15,
   "strategy": {
     "name": "🏆 SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9% · 4슬롯 35% · 실질붕괴 비상가드 · 10% HWM · 14-Offset 전위상 평균)",
     "values": [
@@ -412,9 +413,10 @@
       145894.86,
       146157.89,
       148349.5,
-      143395.28
+      143395.28,
+      143570.67
     ],
-    "fees": 7362.53,
+    "fees": 7402.4,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -581,6 +583,17 @@
           "22Cap": "24.4%",
           "Symphony": "25.0%",
           "+convexity": "25.0%"
+        }
+      },
+      {
+        "date": "2026-12-09",
+        "reason": "🔄 14일 정기 SGRA+ v3.5 4슬롯·HWM 보존 델타 리밸런싱 (BEAR)",
+        "details": "보유 4개 볼트 | 현금 예비금 0.0% | 수수료/슬리피지 $558.26",
+        "allocations": {
+          "Akka Hyper AI": "35.0%",
+          "22Cap": "21.7%",
+          "Edge & Hedge": "21.7%",
+          "GeorgV Copytrading": "21.7%"
         }
       }
     ],
@@ -10810,14 +10823,57 @@
             "return_pct": 0.0
           }
         ]
+      },
+      "2026-12-09": {
+        "total_value": 136737.06,
+        "total_return": 36.74,
+        "cash": 2.0,
+        "holdings": [
+          {
+            "name": "Akka Hyper AI",
+            "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+            "type": "CORE_SGRA_V35",
+            "amount": 47862.01,
+            "cost": 48020.72,
+            "profit": -158.71,
+            "return_pct": -0.33
+          },
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 29640.57,
+            "cost": 29040.12,
+            "profit": 600.45,
+            "return_pct": 2.07
+          },
+          {
+            "name": "Edge & Hedge",
+            "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+            "type": "CORE_SGRA_V35",
+            "amount": 29618.0,
+            "cost": 29571.57,
+            "profit": 46.43,
+            "return_pct": 0.16
+          },
+          {
+            "name": "GeorgV Copytrading",
+            "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+            "type": "CORE_SGRA_V35",
+            "amount": 29614.48,
+            "cost": 29614.48,
+            "profit": 0.0,
+            "return_pct": 0.0
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 86326.0,
-    "total_return": -13.67,
-    "cagr": -24.06,
+    "final_value": 86287.08,
+    "total_return": -13.71,
+    "cagr": -24.02,
     "mdd": -29.06,
     "sharpe": -0.9,
     "values": [
@@ -11016,14 +11072,15 @@
       87554.83,
       83607.05,
       86914.72,
-      86326.0
+      86326.0,
+      86287.08
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 53.3,
-    "cumulative_fees_paid": "$7,362.53",
+    "accuracy_rate": 53.6,
+    "cumulative_fees_paid": "$7,402.40",
     "volatility_drag_reduction": "24.9% p.p. MDD 방어 (개별 오프셋 평균 6.52%)",
-    "alpha_over_benchmark": "+57.07% p.p.",
-    "status": "VALIDATED — 무결 패널(195일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +43.40% (CAGR +96.3%, Sharpe 3.60, 위상평균 MDD -4.15%, 개별오프셋 평균 MDD -6.52%)"
+    "alpha_over_benchmark": "+57.28% p.p.",
+    "status": "VALIDATED — 무결 패널(196일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +43.57% (CAGR +96.1%, Sharpe 3.60, 위상평균 MDD -4.15%, 개별오프셋 평균 MDD -6.52%)"
   }
 }
