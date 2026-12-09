@@ -4,22 +4,39 @@
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-09 11:39:38 | 국면: `BEAR`)
+## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-09 15:39:49 | 국면: `BEAR`)
 - 스캔 대상: `70개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `13개`
 
 ### 🚨 실시간 리스크·함정 경보
 - **[WARN] `CAPITAL_EXODUS` — Akka Hyper AI**: 자금 이탈 감지 (30d 리더 순유출 -1.1%, 14d 팔로워 순유출 -28.3%)
 
 ### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
-- **Cold Process** (`TVL $274,732`, Skin `5.0%`): 180d `+69.2%` · 60d `+19.8%` · OLS `+12.05%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.09`, uPnL -0.02%
-- **+convexity** (`TVL $1,738,848`, Skin `24.6%`): 180d `+45.5%` · 60d `+31.3%` · OLS `+5.77%/월 (R²=0.70)` · MDD `12.2%` · 보유최대상관 `+0.63`, uPnL +0.32%
-- **Passivbot Canon** (`TVL $47,161`, Skin `5.0%`): 180d `+27.5%` · 60d `+14.4%` · OLS `+4.25%/월 (R²=0.88)` · MDD `8.6%` · 보유최대상관 `+0.23`, uPnL -0.32%
+- **Cold Process** (`TVL $274,732`, Skin `5.0%`): 180d `+69.2%` · 60d `+19.8%` · OLS `+12.05%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.09`, uPnL -0.05%
+- **+convexity** (`TVL $1,738,848`, Skin `24.6%`): 180d `+45.5%` · 60d `+31.3%` · OLS `+5.77%/월 (R²=0.70)` · MDD `12.2%` · 보유최대상관 `+0.63`, uPnL +0.28%
+- **Passivbot Canon** (`TVL $47,161`, Skin `5.0%`): 180d `+27.5%` · 60d `+14.4%` · OLS `+4.25%/월 (R²=0.88)` · MDD `8.6%` · 보유최대상관 `+0.23`, uPnL -0.39%
 - **69 Jump Street** (`TVL $185,442`, Skin `16.1%`): 180d `+10.3%` · 60d `+0.2%` · OLS `+2.56%/월 (R²=0.76)` · MDD `10.0%` · 보유최대상관 `+0.48`, uPnL +0.00%
 
 ### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
 - **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
 - **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
 - **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+
+---
+
+## 📅 연구 기록: 2026-12-09 15:39:49
+### 🔬 주제: **계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분**
+* **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)`
+* **수학적 모델**: $w_i = w_i \times \frac{V_i^{-1}}{\sum V_j^{-1}}$
+* **핵심 가설**: 전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.
+* **검증 데이터**: `254 days (2026-02-27 ~ 2026-12-09)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Bunny**: Hurst `0.593` | Sortino `20.92` | Kelly `20.6%` | 30일 APR `727.53%` | Sharpe `2.94`
+  - **+convexity**: Hurst `0.804` | Sortino `10.97` | Kelly `15.0%` | 30일 APR `221.9%` | Sharpe `3.79`
+  - **OpenClaw**: Hurst `0.566` | Sortino `11.03` | Kelly `21.3%` | 30일 APR `520.13%` | Sharpe `3.42`
+  - **BitRocket**: Hurst `0.604` | Sortino `8.63` | Kelly `20.1%` | 30일 APR `318.26%` | Sharpe `3.73`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -256,23 +273,6 @@
   - **L/S Momentum Strategy**: Hurst `0.884` | Sortino `1.87` | Kelly `9.2%` | 30일 APR `167.89%` | Sharpe `2.21`
   - **Dragon X1**: Hurst `0.865` | Sortino `3.37` | Kelly `12.7%` | 30일 APR `326.52%` | Sharpe `3.42`
   - **QKS**: Hurst `0.85` | Sortino `-0.68` | Kelly `6.7%` | 30일 APR `164.94%` | Sharpe `-0.09`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-07 03:41:55
-### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
-* **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
-* **수학적 모델**: $\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$
-* **핵심 가설**: 볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.
-* **검증 데이터**: `252 days (2026-02-27 ~ 2026-12-07)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **OpenClaw**: Hurst `0.652` | Sortino `15.94` | Kelly `25.6%` | 30일 APR `526.14%` | Sharpe `4.13`
-  - **Bunny**: Hurst `0.699` | Sortino `14.42` | Kelly `28.9%` | 30일 APR `703.07%` | Sharpe `3.46`
-  - **+convexity**: Hurst `0.761` | Sortino `11.08` | Kelly `14.4%` | 30일 APR `221.5%` | Sharpe `3.84`
-  - **BitRocket**: Hurst `0.608` | Sortino `8.57` | Kelly `21.2%` | 30일 APR `355.06%` | Sharpe `3.75`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
