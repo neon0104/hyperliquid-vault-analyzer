@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-10",
-  "days": 197,
+  "period": "2026-05-27 to 2026-12-11",
+  "days": 198,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -199,20 +199,21 @@
     "2026-12-07",
     "2026-12-08",
     "2026-12-09",
-    "2026-12-10"
+    "2026-12-10",
+    "2026-12-11"
   ],
   "initial_capital": 100000.0,
-  "final_value": 142028.19,
-  "total_return": 42.03,
-  "cagr": 91.57,
+  "final_value": 142191.68,
+  "total_return": 42.19,
+  "cagr": 91.34,
   "mdd": -4.26,
   "mean_offset_mdd": -6.87,
   "worst_offset_mdd": -11.36,
   "sharpe": 3.48,
   "sortino": 6.71,
-  "calmar": 13.32,
-  "win_rate": 53.3,
-  "fees": 7408.71,
+  "calmar": 13.29,
+  "win_rate": 53.5,
+  "fees": 7438.27,
   "positive_offsets": "14/14",
   "ejection_count": 7,
   "rebalance_count": 15,
@@ -416,9 +417,10 @@
       148349.5,
       143395.28,
       143570.67,
-      142028.19
+      142028.19,
+      142191.68
     ],
-    "fees": 7408.71,
+    "fees": 7438.27,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -10911,16 +10913,59 @@
             "return_pct": 0.0
           }
         ]
+      },
+      "2026-12-11": {
+        "total_value": 135366.74,
+        "total_return": 35.37,
+        "cash": 2.0,
+        "holdings": [
+          {
+            "name": "Akka Hyper AI",
+            "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+            "type": "CORE_SGRA_V35",
+            "amount": 47387.27,
+            "cost": 48020.72,
+            "profit": -633.45,
+            "return_pct": -1.32
+          },
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 29695.72,
+            "cost": 29040.12,
+            "profit": 655.6,
+            "return_pct": 2.26
+          },
+          {
+            "name": "Edge & Hedge",
+            "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+            "type": "CORE_SGRA_V35",
+            "amount": 28695.07,
+            "cost": 29571.57,
+            "profit": -876.51,
+            "return_pct": -2.96
+          },
+          {
+            "name": "GeorgV Copytrading",
+            "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+            "type": "CORE_SGRA_V35",
+            "amount": 29586.69,
+            "cost": 29614.48,
+            "profit": -27.79,
+            "return_pct": -0.09
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 87093.14,
-    "total_return": -12.91,
-    "cagr": -22.59,
+    "final_value": 86287.27,
+    "total_return": -13.71,
+    "cagr": -23.81,
     "mdd": -29.06,
-    "sharpe": -0.83,
+    "sharpe": -0.89,
     "values": [
       100000.0,
       98779.88,
@@ -11119,14 +11164,15 @@
       86914.72,
       86326.0,
       86287.08,
-      87093.14
+      87093.14,
+      86287.27
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 53.3,
-    "cumulative_fees_paid": "$7,408.71",
+    "accuracy_rate": 53.5,
+    "cumulative_fees_paid": "$7,438.27",
     "volatility_drag_reduction": "24.8% p.p. MDD 방어 (개별 오프셋 평균 6.87%)",
-    "alpha_over_benchmark": "+54.94% p.p.",
-    "status": "VALIDATED — 무결 패널(197일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +42.03% (CAGR +91.6%, Sharpe 3.48, 위상평균 MDD -4.26%, 개별오프셋 평균 MDD -6.87%)"
+    "alpha_over_benchmark": "+55.90% p.p.",
+    "status": "VALIDATED — 무결 패널(198일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +42.19% (CAGR +91.3%, Sharpe 3.48, 위상평균 MDD -4.26%, 개별오프셋 평균 MDD -6.87%)"
   }
 }
