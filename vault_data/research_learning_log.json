@@ -1,65 +1,5 @@
 [
   {
-    "timestamp": "2026-12-03 15:40:09",
-    "topic_id": "TOPIC_HURST_EXPONENT",
-    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
-    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
-    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
-    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
-    "validation_dataset": "248 days (2026-02-27 ~ 2026-12-03)",
-    "top_discovered_vaults": [
-      {
-        "name": "Hindenburg Short Alpha",
-        "address": "0x161acffcd4b9a6c482c53c4b1a856e21a05f89f2",
-        "data_days": 101,
-        "hurst": 0.708,
-        "sortino": 7.25,
-        "kelly_f": 2.7,
-        "apr_30d": 62.08,
-        "mdd": 15.15,
-        "sharpe": 7.98,
-        "leader_usd": 14656.88
-      },
-      {
-        "name": "[ Systemic Strategies ] ♾️ HyperGrowth ♾",
-        "address": "0xd6e56265890b76413d1d527eb9b75e334c0c5b42",
-        "data_days": 226,
-        "hurst": 0.694,
-        "sortino": 5.84,
-        "kelly_f": 9.7,
-        "apr_30d": 15.77,
-        "mdd": 19.64,
-        "sharpe": 7.3,
-        "leader_usd": 800850.58
-      },
-      {
-        "name": "Loop Fund",
-        "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
-        "data_days": 228,
-        "hurst": 0.657,
-        "sortino": 7.1,
-        "kelly_f": 1.7,
-        "apr_30d": 5.63,
-        "mdd": 20.13,
-        "sharpe": 10.39,
-        "leader_usd": 98244.11
-      },
-      {
-        "name": "Marvin",
-        "address": "0x872944d65f6a12bdd147f122d1744ca165377bef",
-        "data_days": 210,
-        "hurst": 0.654,
-        "sortino": 3.0,
-        "kelly_f": 1.1,
-        "apr_30d": 86.5,
-        "mdd": 34.69,
-        "sharpe": 5.36,
-        "leader_usd": 13279.78
-      }
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-03 19:39:48",
     "topic_id": "TOPIC_DOWN_RISK_SORTINO",
     "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
@@ -3307,6 +3247,73 @@
         "mdd": 3.69,
         "sharpe": 3.72,
         "leader_usd": 1993.05
+      }
+    ],
+    "live_alpha_alerts_count": 1,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "69 Jump Street"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-12 03:42:07",
+    "topic_id": "TOPIC_FRACTIONAL_KELLY",
+    "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
+    "reference_source": "GitHub: KellyPortfolio / J.L. Kelly (1956)",
+    "mathematical_formula": "f^* = \\gamma \\times \\frac{p(b+1) - 1}{b} \\quad (\\gamma = 0.30)",
+    "hypothesis": "각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.",
+    "validation_dataset": "257 days (2026-02-27 ~ 2026-12-12)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 45,
+        "hurst": 0.566,
+        "sortino": 11.09,
+        "kelly_f": 23.1,
+        "apr_30d": 522.71,
+        "mdd": 6.99,
+        "sharpe": 3.44,
+        "leader_usd": 35244.69
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 234,
+        "hurst": 0.62,
+        "sortino": 8.75,
+        "kelly_f": 22.3,
+        "apr_30d": 292.99,
+        "mdd": 3.69,
+        "sharpe": 3.72,
+        "leader_usd": 1996.25
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 18,
+        "hurst": 0.642,
+        "sortino": 18.87,
+        "kelly_f": 20.3,
+        "apr_30d": 728.83,
+        "mdd": 0.74,
+        "sharpe": 2.94,
+        "leader_usd": 5452.54
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 235,
+        "hurst": 0.795,
+        "sortino": 10.83,
+        "kelly_f": 15.7,
+        "apr_30d": 200.74,
+        "mdd": 12.16,
+        "sharpe": 3.79,
+        "leader_usd": 427290.11
       }
     ],
     "live_alpha_alerts_count": 1,
