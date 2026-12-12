@@ -4,22 +4,39 @@
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-12 15:39:58 | 국면: `BEAR`)
+## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-12 19:39:56 | 국면: `BEAR`)
 - 스캔 대상: `69개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `12개`
 
 ### 🚨 실시간 리스크·함정 경보
 - **[WARN] `CAPITAL_EXODUS` — Akka Hyper AI**: 자금 이탈 감지 (30d 리더 순유출 -1.1%, 14d 팔로워 순유출 -28.1%)
 
 ### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
-- **Cold Process** (`TVL $265,043`, Skin `5.0%`): 180d `+68.6%` · 60d `+16.3%` · OLS `+12.53%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.10`, uPnL -2.06%
-- **+convexity** (`TVL $1,878,532`, Skin `22.7%`): 180d `+45.7%` · 60d `+31.4%` · OLS `+6.19%/월 (R²=0.71)` · MDD `12.2%` · 보유최대상관 `+0.63`, uPnL -0.00%
+- **Cold Process** (`TVL $265,043`, Skin `5.0%`): 180d `+68.6%` · 60d `+16.3%` · OLS `+12.53%/월 (R²=0.96)` · MDD `13.0%` · 보유최대상관 `+0.10`, uPnL -3.11%
+- **+convexity** (`TVL $1,878,532`, Skin `22.7%`): 180d `+45.7%` · 60d `+31.4%` · OLS `+6.19%/월 (R²=0.71)` · MDD `12.2%` · 보유최대상관 `+0.63`, uPnL -0.01%
 - **Passivbot Canon** (`TVL $47,221`, Skin `5.0%`): 180d `+27.4%` · 60d `+14.9%` · OLS `+4.39%/월 (R²=0.89)` · MDD `8.6%` · 보유최대상관 `+0.23`, uPnL +0.01%
-- **69 Jump Street** (`TVL $181,575`, Skin `16.0%`): 180d `+8.5%` · 60d `-1.8%` · OLS `+2.54%/월 (R²=0.76)` · MDD `10.0%` · 보유최대상관 `+0.47`, uPnL -1.49%
+- **69 Jump Street** (`TVL $181,575`, Skin `16.0%`): 180d `+8.5%` · 60d `-1.8%` · OLS `+2.54%/월 (R²=0.76)` · MDD `10.0%` · 보유최대상관 `+0.47`, uPnL -1.67%
 
 ### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
 - **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
 - **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
 - **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+
+---
+
+## 📅 연구 기록: 2026-12-12 19:39:56
+### 🔬 주제: **계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분**
+* **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)`
+* **수학적 모델**: $w_i = w_i \times \frac{V_i^{-1}}{\sum V_j^{-1}}$
+* **핵심 가설**: 전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.
+* **검증 데이터**: `257 days (2026-02-27 ~ 2026-12-12)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Bunny**: Hurst `0.642` | Sortino `18.87` | Kelly `20.3%` | 30일 APR `728.83%` | Sharpe `2.94`
+  - **+convexity**: Hurst `0.795` | Sortino `10.83` | Kelly `15.7%` | 30일 APR `200.74%` | Sharpe `3.79`
+  - **OpenClaw**: Hurst `0.566` | Sortino `11.09` | Kelly `23.1%` | 30일 APR `522.71%` | Sharpe `3.44`
+  - **BitRocket**: Hurst `0.62` | Sortino `8.75` | Kelly `22.3%` | 30일 APR `292.99%` | Sharpe `3.72`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -256,23 +273,6 @@
   - **GeorgV Copytrading**: Hurst `0.845` | Sortino `1.35` | Kelly `0.7%` | 30일 APR `133.77%` | Sharpe `4.33`
   - **Dragon X1**: Hurst `0.84` | Sortino `3.32` | Kelly `12.7%` | 30일 APR `334.99%` | Sharpe `3.37`
   - **FuturAI Labs - High Sharpe, Medium Volat**: Hurst `0.808` | Sortino `1.19` | Kelly `6.1%` | 30일 APR `45.68%` | Sharpe `2.74`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-09 19:40:51
-### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
-* **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
-* **수학적 모델**: $\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$
-* **핵심 가설**: 볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.
-* **검증 데이터**: `254 days (2026-02-27 ~ 2026-12-09)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Bunny**: Hurst `0.593` | Sortino `20.92` | Kelly `20.6%` | 30일 APR `727.53%` | Sharpe `2.94`
-  - **+convexity**: Hurst `0.804` | Sortino `10.97` | Kelly `15.0%` | 30일 APR `221.9%` | Sharpe `3.79`
-  - **OpenClaw**: Hurst `0.566` | Sortino `11.03` | Kelly `21.3%` | 30일 APR `520.13%` | Sharpe `3.42`
-  - **BitRocket**: Hurst `0.604` | Sortino `8.63` | Kelly `20.1%` | 30일 APR `318.26%` | Sharpe `3.73`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
