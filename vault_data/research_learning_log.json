@@ -1,73 +1,5 @@
 [
   {
-    "timestamp": "2026-12-04 14:08:07",
-    "topic_id": "TOPIC_GARCH_VOLATILITY",
-    "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
-    "reference_source": "GitHub: arch / Tim Bollerslev (1986)",
-    "mathematical_formula": "\\sigma_t^2 = \\omega + \\alpha \\epsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2",
-    "hypothesis": "볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.",
-    "validation_dataset": "249 days (2026-02-27 ~ 2026-12-04)",
-    "top_discovered_vaults": [
-      {
-        "name": "Dragon X1",
-        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
-        "data_days": 181,
-        "hurst": 0.741,
-        "sortino": 2.81,
-        "kelly_f": 12.0,
-        "apr_30d": 270.38,
-        "mdd": 22.6,
-        "sharpe": 2.94,
-        "leader_usd": 14289.93
-      },
-      {
-        "name": "Cold Process",
-        "address": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
-        "data_days": 213,
-        "hurst": 0.515,
-        "sortino": 4.76,
-        "kelly_f": 17.0,
-        "apr_30d": 174.28,
-        "mdd": 13.04,
-        "sharpe": 5.49,
-        "leader_usd": 13826.67
-      },
-      {
-        "name": "V4 Alpha Quantum",
-        "address": "0x4b00ddfdfdaf6295b6d809a5c5d035859e29bb46",
-        "data_days": 93,
-        "hurst": 0.658,
-        "sortino": 9.2,
-        "kelly_f": 15.4,
-        "apr_30d": 148.92,
-        "mdd": 17.63,
-        "sharpe": 2.91,
-        "leader_usd": 9200.78
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 227,
-        "hurst": 0.562,
-        "sortino": 9.24,
-        "kelly_f": 14.4,
-        "apr_30d": 144.78,
-        "mdd": 12.16,
-        "sharpe": 3.46,
-        "leader_usd": 388317.4
-      }
-    ],
-    "live_alpha_alerts_count": 2,
-    "live_rising_stars": [
-      "Cold Process",
-      "Passivbot Canon",
-      "+convexity",
-      "69 Jump Street",
-      "FuturAI Labs - High Sharpe, Medium Volat"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-04 15:39:50",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
@@ -3351,6 +3283,72 @@
       }
     ],
     "live_alpha_alerts_count": 1,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-13 07:39:43",
+    "topic_id": "TOPIC_DOWN_RISK_SORTINO",
+    "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
+    "reference_source": "GitHub: Riskfolio-Lib / Frank Sortino (1994)",
+    "mathematical_formula": "Sortino = \\frac{R_p - R_f}{\\sqrt{\\frac{1}{N}\\sum_{t=1}^N \\min(0, R_t - MAR)^2}}",
+    "hypothesis": "상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.",
+    "validation_dataset": "258 days (2026-02-27 ~ 2026-12-13)",
+    "top_discovered_vaults": [
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 19,
+        "hurst": 0.633,
+        "sortino": 18.31,
+        "kelly_f": 20.8,
+        "apr_30d": 723.33,
+        "mdd": 0.74,
+        "sharpe": 2.93,
+        "leader_usd": 5452.68
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 46,
+        "hurst": 0.56,
+        "sortino": 10.94,
+        "kelly_f": 21.6,
+        "apr_30d": 520.22,
+        "mdd": 9.04,
+        "sharpe": 3.26,
+        "leader_usd": 35243.69
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 236,
+        "hurst": 0.841,
+        "sortino": 10.8,
+        "kelly_f": 14.9,
+        "apr_30d": 202.79,
+        "mdd": 12.16,
+        "sharpe": 3.76,
+        "leader_usd": 427228.06
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 235,
+        "hurst": 0.615,
+        "sortino": 8.73,
+        "kelly_f": 23.4,
+        "apr_30d": 317.43,
+        "mdd": 3.69,
+        "sharpe": 3.73,
+        "leader_usd": 1996.85
+      }
+    ],
+    "live_alpha_alerts_count": 2,
     "live_rising_stars": [
       "Cold Process",
       "+convexity",
