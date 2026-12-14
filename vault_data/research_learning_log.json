@@ -1,73 +1,5 @@
 [
   {
-    "timestamp": "2026-12-05 23:39:57",
-    "topic_id": "TOPIC_HURST_EXPONENT",
-    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
-    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
-    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
-    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
-    "validation_dataset": "250 days (2026-02-27 ~ 2026-12-05)",
-    "top_discovered_vaults": [
-      {
-        "name": "Abs Return Sophon Quant",
-        "address": "0x35d92bd6571d0bdc5413250b28692e6be905d67b",
-        "data_days": 170,
-        "hurst": 0.863,
-        "sortino": 0.0,
-        "kelly_f": 3.7,
-        "apr_30d": 31.77,
-        "mdd": 6.25,
-        "sharpe": -1.73,
-        "leader_usd": 23581.08
-      },
-      {
-        "name": "QKS",
-        "address": "0x570eb8d438bd209b0deeee3d2e0a8559f5d57fb7",
-        "data_days": 171,
-        "hurst": 0.813,
-        "sortino": -0.85,
-        "kelly_f": 5.7,
-        "apr_30d": 133.58,
-        "mdd": 28.17,
-        "sharpe": -0.32,
-        "leader_usd": 1785.62
-      },
-      {
-        "name": "L/S Momentum Strategy",
-        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
-        "data_days": 230,
-        "hurst": 0.799,
-        "sortino": 1.87,
-        "kelly_f": 10.6,
-        "apr_30d": 158.22,
-        "mdd": 29.74,
-        "sharpe": 2.2,
-        "leader_usd": 12690.24
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 227,
-        "hurst": 0.767,
-        "sortino": 5.01,
-        "kelly_f": 20.1,
-        "apr_30d": 84.52,
-        "mdd": 3.69,
-        "sharpe": 4.68,
-        "leader_usd": 1654.04
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "Passivbot Canon",
-      "+convexity",
-      "69 Jump Street",
-      "FuturAI Labs - High Sharpe, Medium Volat"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-06 03:41:51",
     "topic_id": "TOPIC_DOWN_RISK_SORTINO",
     "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
@@ -3333,6 +3265,72 @@
       }
     ],
     "live_alpha_alerts_count": 2,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-14 19:40:47",
+    "topic_id": "TOPIC_FRACTIONAL_KELLY",
+    "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
+    "reference_source": "GitHub: KellyPortfolio / J.L. Kelly (1956)",
+    "mathematical_formula": "f^* = \\gamma \\times \\frac{p(b+1) - 1}{b} \\quad (\\gamma = 0.30)",
+    "hypothesis": "각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.",
+    "validation_dataset": "259 days (2026-02-27 ~ 2026-12-14)",
+    "top_discovered_vaults": [
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 236,
+        "hurst": 0.569,
+        "sortino": 8.73,
+        "kelly_f": 23.4,
+        "apr_30d": 303.75,
+        "mdd": 3.69,
+        "sharpe": 3.73,
+        "leader_usd": 1998.02
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 46,
+        "hurst": 0.56,
+        "sortino": 10.94,
+        "kelly_f": 21.6,
+        "apr_30d": 520.69,
+        "mdd": 9.04,
+        "sharpe": 3.26,
+        "leader_usd": 35246.2
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 20,
+        "hurst": 0.619,
+        "sortino": 17.79,
+        "kelly_f": 21.3,
+        "apr_30d": 723.37,
+        "mdd": 0.74,
+        "sharpe": 2.92,
+        "leader_usd": 5452.85
+      },
+      {
+        "name": "Jay Pennies to Jay Dollars",
+        "address": "0x3b4f22366857da94f9346f88eac84718c8a8d48d",
+        "data_days": 237,
+        "hurst": 0.635,
+        "sortino": 5.41,
+        "kelly_f": 15.4,
+        "apr_30d": 5.63,
+        "mdd": 12.19,
+        "sharpe": 1.78,
+        "leader_usd": 162791.69
+      }
+    ],
+    "live_alpha_alerts_count": 0,
     "live_rising_stars": [
       "Cold Process",
       "+convexity",
