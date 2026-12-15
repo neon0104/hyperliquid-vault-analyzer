@@ -15339,5 +15339,81 @@
         "leader_eq": 0.09429810529046188
       }
     ]
+  },
+  "2026-12-03": {
+    "portfolio_value": 185277.46,
+    "daily_pnl": 225.17,
+    "daily_return_pct": 0.1217,
+    "cumulative_pnl": 85277.46,
+    "cumulative_pct": 85.2775,
+    "max_equity_ever": 186142.16,
+    "mdd_pct": 0.4645,
+    "risk_score": 0.422,
+    "n_vaults": 7,
+    "vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "alloc_pct": 22.41,
+        "apr_30d": 41.2,
+        "robustness": 0.9521,
+        "undervalue": 1.007,
+        "leader_eq": 0.9711109044234649
+      },
+      {
+        "name": "Loop Fund",
+        "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
+        "alloc_pct": 2.23,
+        "apr_30d": 5.63,
+        "robustness": 0.7555,
+        "undervalue": 1.002,
+        "leader_eq": 0.7348984913149785
+      },
+      {
+        "name": "Cold Process",
+        "address": "0xc3b1bf1f1e6fb8161ef4dc2f34e2c56f70b94b11",
+        "alloc_pct": 17.25,
+        "apr_30d": 165.29,
+        "robustness": 0.7319,
+        "undervalue": 1.16,
+        "leader_eq": 0.050000316871021175
+      },
+      {
+        "name": "Hype U-Boat",
+        "address": "0xccee00943de1dc5e9f80aad18d8a9fb6ff5b51b5",
+        "alloc_pct": 5.79,
+        "apr_30d": 123.14,
+        "robustness": 0.7247,
+        "undervalue": 1.077,
+        "leader_eq": 0.05232176832070946
+      },
+      {
+        "name": "69 Jump Street",
+        "address": "0xa844d7ac9fa3424c4fd38a25baa23e460ec3e802",
+        "alloc_pct": 2.32,
+        "apr_30d": -69.79,
+        "robustness": 0.65,
+        "undervalue": 1.0,
+        "leader_eq": 0.14011625212111214
+      },
+      {
+        "name": "Sentiment Edge ",
+        "address": "0xb7e7d0fdeff5473ed6ef8d3a762d096a040dbb18",
+        "alloc_pct": 41.16,
+        "apr_30d": -2.9,
+        "robustness": 0.4309,
+        "undervalue": 1.0,
+        "leader_eq": 0.2488040400623762
+      },
+      {
+        "name": "Crypto Trading Channel",
+        "address": "0x51b62b4bf8df6f2795b3da30cb46aa47f9f230a8",
+        "alloc_pct": 8.84,
+        "apr_30d": 25.16,
+        "robustness": 0.4574,
+        "undervalue": 0.801,
+        "leader_eq": 0.35011327899422956
+      }
+    ]
   }
 }
