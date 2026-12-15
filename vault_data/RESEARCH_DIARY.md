@@ -4,18 +4,35 @@
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-15 11:39:53 | 국면: `BEAR`)
+## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-15 15:39:49 | 국면: `BEAR`)
 - 스캔 대상: `69개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `9개`
 
 ### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
 - **Cold Process** (`TVL $279,077`, Skin `5.0%`): 180d `+70.5%` · 60d `+18.8%` · OLS `+12.33%/월 (R²=0.96)` · MDD `15.2%` · 보유최대상관 `-0.03`, uPnL -0.01%
-- **+convexity** (`TVL $1,831,989`, Skin `23.3%`): 180d `+45.7%` · 60d `+31.2%` · OLS `+6.57%/월 (R²=0.73)` · MDD `12.2%` · 보유최대상관 `+0.71`, uPnL +0.06%
-- **Passivbot Canon** (`TVL $47,275`, Skin `5.0%`): 180d `+26.3%` · 60d `+13.1%` · OLS `+4.50%/월 (R²=0.89)` · MDD `8.6%` · 보유최대상관 `+0.16`, uPnL -0.25%
+- **+convexity** (`TVL $1,831,989`, Skin `23.3%`): 180d `+45.7%` · 60d `+31.2%` · OLS `+6.57%/월 (R²=0.73)` · MDD `12.2%` · 보유최대상관 `+0.71`, uPnL +0.11%
+- **Passivbot Canon** (`TVL $47,275`, Skin `5.0%`): 180d `+26.3%` · 60d `+13.1%` · OLS `+4.50%/월 (R²=0.89)` · MDD `8.6%` · 보유최대상관 `+0.16`, uPnL -0.27%
 
 ### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
 - **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
 - **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
 - **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+
+---
+
+## 📅 연구 기록: 2026-12-15 15:39:49
+### 🔬 주제: **GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지**
+* **레퍼런스 출처**: `GitHub: arch / Tim Bollerslev (1986)`
+* **수학적 모델**: $\sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2$
+* **핵심 가설**: 볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.
+* **검증 데이터**: `260 days (2026-02-27 ~ 2026-12-15)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Bunny**: Hurst `0.585` | Sortino `17.32` | Kelly `21.8%` | 30일 APR `718.74%` | Sharpe `2.92`
+  - **OpenClaw**: Hurst `0.56` | Sortino `10.94` | Kelly `21.6%` | 30일 APR `517.97%` | Sharpe `3.26`
+  - **BitRocket**: Hurst `0.645` | Sortino `8.66` | Kelly `22.3%` | 30일 APR `288.73%` | Sharpe `3.72`
+  - **+convexity**: Hurst `0.818` | Sortino `10.76` | Kelly `15.1%` | 30일 APR `174.85%` | Sharpe `3.71`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -252,23 +269,6 @@
   - **OpenClaw**: Hurst `0.56` | Sortino `10.94` | Kelly `21.6%` | 30일 APR `520.22%` | Sharpe `3.26`
   - **+convexity**: Hurst `0.841` | Sortino `10.8` | Kelly `14.9%` | 30일 APR `202.79%` | Sharpe `3.76`
   - **BitRocket**: Hurst `0.615` | Sortino `8.73` | Kelly `23.4%` | 30일 APR `317.43%` | Sharpe `3.73`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-13 03:42:02
-### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
-* **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
-* **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
-* **핵심 가설**: 볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.
-* **검증 데이터**: `258 days (2026-02-27 ~ 2026-12-13)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **-VectorZero-**: Hurst `0.9` | Sortino `-0.95` | Kelly `0.0%` | 30일 APR `1.92%` | Sharpe `4.71`
-  - **Marvin**: Hurst `0.848` | Sortino `2.9` | Kelly `3.1%` | 30일 APR `74.84%` | Sharpe `3.09`
-  - **+convexity**: Hurst `0.841` | Sortino `10.8` | Kelly `14.9%` | 30일 APR `202.79%` | Sharpe `3.76`
-  - **GeorgV Copytrading**: Hurst `0.836` | Sortino `1.33` | Kelly `0.6%` | 30일 APR `161.92%` | Sharpe `4.35`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
