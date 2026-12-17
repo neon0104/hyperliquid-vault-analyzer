@@ -15518,5 +15518,90 @@
         "leader_eq": 0.9871813901816224
       }
     ]
+  },
+  "2026-12-17": {
+    "portfolio_value": 187182.13,
+    "daily_pnl": 1119.24,
+    "daily_return_pct": 0.6015,
+    "cumulative_pnl": 87182.13,
+    "cumulative_pct": 87.1821,
+    "max_equity_ever": 187182.13,
+    "mdd_pct": 0.0,
+    "risk_score": 0.416,
+    "n_vaults": 8,
+    "vaults": [
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "alloc_pct": 14.57,
+        "apr_30d": 313.42,
+        "robustness": 0.8784,
+        "undervalue": 1.262,
+        "leader_eq": 0.07114227921266215
+      },
+      {
+        "name": "Hype U-Boat",
+        "address": "0xccee00943de1dc5e9f80aad18d8a9fb6ff5b51b5",
+        "alloc_pct": 4.59,
+        "apr_30d": 104.46,
+        "robustness": 0.872,
+        "undervalue": 1.083,
+        "leader_eq": 0.05067397973129983
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "alloc_pct": 14.58,
+        "apr_30d": 495.23,
+        "robustness": 0.8058,
+        "undervalue": 1.453,
+        "leader_eq": 0.9489555339660651
+      },
+      {
+        "name": "HyperNeutral #1",
+        "address": "0x8bb033130be354eed1110ce7228d7095f001d9fe",
+        "alloc_pct": 1.68,
+        "apr_30d": -54.7,
+        "robustness": 0.7998,
+        "undervalue": 1.0,
+        "leader_eq": 0.0937300011362793
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "alloc_pct": 14.58,
+        "apr_30d": 719.25,
+        "robustness": 0.7812,
+        "undervalue": 1.336,
+        "leader_eq": 0.08233823797768758
+      },
+      {
+        "name": "Mad Scientists",
+        "address": "0x565b1c32936bdaa526947178acc95c5b08cfacc4",
+        "alloc_pct": 8.83,
+        "apr_30d": -60.52,
+        "robustness": 0.7367,
+        "undervalue": 1.0,
+        "leader_eq": 0.30855117350980577
+      },
+      {
+        "name": "Sentiment Edge ",
+        "address": "0xb7e7d0fdeff5473ed6ef8d3a762d096a040dbb18",
+        "alloc_pct": 10.37,
+        "apr_30d": -19.52,
+        "robustness": 0.4299,
+        "undervalue": 1.0,
+        "leader_eq": 0.2173855399137378
+      },
+      {
+        "name": "Gucky_1coin_1dot5x",
+        "address": "0xd2f03635901956b950737bbf02463dfad9f2e9e1",
+        "alloc_pct": 30.8,
+        "apr_30d": 1.03,
+        "robustness": 0.6658,
+        "undervalue": 0.808,
+        "leader_eq": 0.1206814573587343
+      }
+    ]
   }
 }
