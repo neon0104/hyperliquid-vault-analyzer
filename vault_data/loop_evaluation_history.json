@@ -1,155 +1,5 @@
 [
   {
-    "evaluated_date": "2026-10-17",
-    "referenced_date": "2026-10-16",
-    "portfolio_24h_profit_usd": -119.54,
-    "portfolio_24h_return_pct": -0.1195,
-    "evaluated_holdings": [
-      {
-        "vault_name": "PF1",
-        "address": "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -64.5,
-        "actual_24h_return_pct": -0.3225
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Low Volatili",
-        "address": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -4.94,
-        "actual_24h_return_pct": -0.0247
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Medium Volat",
-        "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -3.81,
-        "actual_24h_return_pct": -0.0191
-      },
-      {
-        "vault_name": "Stratwise Multi-Asset Public",
-        "address": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": -64.24,
-        "actual_24h_return_pct": -0.4818
-      },
-      {
-        "vault_name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": 0.03,
-        "actual_24h_return_pct": 0.0002
-      },
-      {
-        "vault_name": "Jade Lotus Capital",
-        "address": "0xbc5bf88fd012612ba92c5bd96e183955801b7fdc",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": 17.93,
-        "actual_24h_return_pct": 0.1344
-      }
-    ]
-  },
-  {
-    "evaluated_date": "2026-10-18",
-    "referenced_date": "2026-10-17",
-    "portfolio_24h_profit_usd": -209.75,
-    "portfolio_24h_return_pct": -0.2098,
-    "evaluated_holdings": [
-      {
-        "vault_name": "PF1",
-        "address": "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -31.82,
-        "actual_24h_return_pct": -0.1591
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Low Volatili",
-        "address": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -0.27,
-        "actual_24h_return_pct": -0.0014
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Medium Volat",
-        "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -1.53,
-        "actual_24h_return_pct": -0.0076
-      },
-      {
-        "vault_name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": 0.14,
-        "actual_24h_return_pct": 0.0011
-      },
-      {
-        "vault_name": "Stratwise Multi-Asset Public",
-        "address": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": -21.11,
-        "actual_24h_return_pct": -0.1583
-      },
-      {
-        "vault_name": "Jade Lotus Capital",
-        "address": "0xbc5bf88fd012612ba92c5bd96e183955801b7fdc",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": -155.17,
-        "actual_24h_return_pct": -1.1638
-      }
-    ]
-  },
-  {
-    "evaluated_date": "2026-10-19",
-    "referenced_date": "2026-10-18",
-    "portfolio_24h_profit_usd": 70.72,
-    "portfolio_24h_return_pct": 0.0707,
-    "evaluated_holdings": [
-      {
-        "vault_name": "PF1",
-        "address": "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": -86.32,
-        "actual_24h_return_pct": -0.4316
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Medium Volat",
-        "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": 18.07,
-        "actual_24h_return_pct": 0.0903
-      },
-      {
-        "vault_name": "FuturAI Labs - High Sharpe, Low Volatili",
-        "address": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
-        "allocated_usd": 20000.0,
-        "actual_24h_gain_usd": 14.79,
-        "actual_24h_return_pct": 0.074
-      },
-      {
-        "vault_name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": -2.99,
-        "actual_24h_return_pct": -0.0225
-      },
-      {
-        "vault_name": "V4 Alpha Quantum",
-        "address": "0x4b00ddfdfdaf6295b6d809a5c5d035859e29bb46",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": 203.37,
-        "actual_24h_return_pct": 1.5253
-      },
-      {
-        "vault_name": "Jade Lotus Capital",
-        "address": "0xbc5bf88fd012612ba92c5bd96e183955801b7fdc",
-        "allocated_usd": 13333.33,
-        "actual_24h_gain_usd": -76.19,
-        "actual_24h_return_pct": -0.5715
-      }
-    ]
-  },
-  {
     "evaluated_date": "2026-10-20",
     "referenced_date": "2026-10-19",
     "portfolio_24h_profit_usd": -222.27,
@@ -2527,6 +2377,114 @@
         "allocated_usd": 20096.57,
         "actual_24h_gain_usd": 218.44,
         "actual_24h_return_pct": 1.0869
+      }
+    ]
+  },
+  {
+    "evaluated_date": "2026-12-16",
+    "referenced_date": "2026-12-15",
+    "portfolio_24h_profit_usd": 915.38,
+    "portfolio_24h_return_pct": 0.9154,
+    "evaluated_holdings": [
+      {
+        "vault_name": "Akka Hyper AI",
+        "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+        "allocated_usd": 35000.0,
+        "actual_24h_gain_usd": 0.0,
+        "actual_24h_return_pct": 0.0
+      },
+      {
+        "vault_name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "allocated_usd": 25999.27,
+        "actual_24h_gain_usd": 7.52,
+        "actual_24h_return_pct": 0.0289
+      },
+      {
+        "vault_name": "Symphony",
+        "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+        "allocated_usd": 20027.62,
+        "actual_24h_gain_usd": -18.88,
+        "actual_24h_return_pct": -0.0943
+      },
+      {
+        "vault_name": "Loop Fund",
+        "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
+        "allocated_usd": 18973.11,
+        "actual_24h_gain_usd": 926.74,
+        "actual_24h_return_pct": 4.8845
+      }
+    ]
+  },
+  {
+    "evaluated_date": "2026-12-17",
+    "referenced_date": "2026-12-16",
+    "portfolio_24h_profit_usd": 86.4,
+    "portfolio_24h_return_pct": 0.0864,
+    "evaluated_holdings": [
+      {
+        "vault_name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "allocated_usd": 26006.9,
+        "actual_24h_gain_usd": 1.24,
+        "actual_24h_return_pct": 0.0048
+      },
+      {
+        "vault_name": "Symphony",
+        "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+        "allocated_usd": 24281.98,
+        "actual_24h_gain_usd": 122.26,
+        "actual_24h_return_pct": 0.5035
+      },
+      {
+        "vault_name": "Edge & Hedge",
+        "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+        "allocated_usd": 26392.73,
+        "actual_24h_gain_usd": 349.75,
+        "actual_24h_return_pct": 1.3252
+      },
+      {
+        "vault_name": "GeorgV Copytrading",
+        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+        "allocated_usd": 23318.38,
+        "actual_24h_gain_usd": -386.85,
+        "actual_24h_return_pct": -1.659
+      }
+    ]
+  },
+  {
+    "evaluated_date": "2026-12-18",
+    "referenced_date": "2026-12-17",
+    "portfolio_24h_profit_usd": 82.09,
+    "portfolio_24h_return_pct": 0.0821,
+    "evaluated_holdings": [
+      {
+        "vault_name": "Akka Hyper AI",
+        "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+        "allocated_usd": 35000.0,
+        "actual_24h_gain_usd": 0.0,
+        "actual_24h_return_pct": 0.0
+      },
+      {
+        "vault_name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "allocated_usd": 26008.58,
+        "actual_24h_gain_usd": 13.22,
+        "actual_24h_return_pct": 0.0508
+      },
+      {
+        "vault_name": "Symphony",
+        "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+        "allocated_usd": 18686.29,
+        "actual_24h_gain_usd": 8.51,
+        "actual_24h_return_pct": 0.0456
+      },
+      {
+        "vault_name": "Edge & Hedge",
+        "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+        "allocated_usd": 20305.13,
+        "actual_24h_gain_usd": 60.36,
+        "actual_24h_return_pct": 0.2972
       }
     ]
   }
