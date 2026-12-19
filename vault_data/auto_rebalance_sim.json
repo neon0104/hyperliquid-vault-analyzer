@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-19",
-  "days": 206,
+  "period": "2026-05-27 to 2026-12-20",
+  "days": 207,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -208,20 +208,21 @@
     "2026-12-16",
     "2026-12-17",
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
   ],
   "initial_capital": 100000.0,
-  "final_value": 141251.72,
-  "total_return": 41.25,
-  "cagr": 84.4,
+  "final_value": 141584.95,
+  "total_return": 41.58,
+  "cagr": 84.62,
   "mdd": -5.33,
-  "mean_offset_mdd": -7.42,
+  "mean_offset_mdd": -7.43,
   "worst_offset_mdd": -11.36,
-  "sharpe": 3.32,
-  "sortino": 6.36,
-  "calmar": 11.37,
-  "win_rate": 53.9,
-  "fees": 7498.17,
+  "sharpe": 3.34,
+  "sortino": 6.38,
+  "calmar": 11.39,
+  "win_rate": 54.1,
+  "fees": 7503.58,
   "positive_offsets": "14/14",
   "ejection_count": 8,
   "rebalance_count": 15,
@@ -434,9 +435,10 @@
       142541.43,
       142133.64,
       140441.45,
-      141251.72
+      141251.72,
+      141584.95
     ],
-    "fees": 7498.17,
+    "fees": 7503.58,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -11390,16 +11392,68 @@
             "return_pct": -0.14
           }
         ]
+      },
+      "2026-12-20": {
+        "total_value": 135711.44,
+        "total_return": 35.71,
+        "cash": 2.0,
+        "holdings": [
+          {
+            "name": "Akka Hyper AI",
+            "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+            "type": "CORE_SGRA_V35",
+            "amount": 47387.26,
+            "cost": 48020.72,
+            "profit": -633.45,
+            "return_pct": -1.32
+          },
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 29775.02,
+            "cost": 29040.12,
+            "profit": 734.91,
+            "return_pct": 2.53
+          },
+          {
+            "name": "GeorgV Copytrading",
+            "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+            "type": "CORE_SGRA_V35",
+            "amount": 36886.52,
+            "cost": 36267.57,
+            "profit": 618.95,
+            "return_pct": 1.71
+          },
+          {
+            "name": "Goon Edging",
+            "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+            "type": "CORE_SGRA_V35",
+            "amount": 10735.34,
+            "cost": 10969.69,
+            "profit": -234.35,
+            "return_pct": -2.14
+          },
+          {
+            "name": "+convexity",
+            "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 10925.29,
+            "cost": 10969.69,
+            "profit": -44.4,
+            "return_pct": -0.4
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 87082.2,
-    "total_return": -12.92,
-    "cagr": -21.74,
+    "final_value": 87897.13,
+    "total_return": -12.1,
+    "cagr": -20.35,
     "mdd": -29.06,
-    "sharpe": -0.8,
+    "sharpe": -0.73,
     "values": [
       100000.0,
       98779.88,
@@ -11607,14 +11661,15 @@
       85544.63,
       84343.67,
       85920.27,
-      87082.2
+      87082.2,
+      87897.13
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 53.9,
-    "cumulative_fees_paid": "$7,498.17",
-    "volatility_drag_reduction": "23.7% p.p. MDD 방어 (개별 오프셋 평균 7.42%)",
-    "alpha_over_benchmark": "+54.17% p.p.",
-    "status": "VALIDATED — 무결 패널(206일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +41.25% (CAGR +84.4%, Sharpe 3.32, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.42%)"
+    "accuracy_rate": 54.1,
+    "cumulative_fees_paid": "$7,503.58",
+    "volatility_drag_reduction": "23.7% p.p. MDD 방어 (개별 오프셋 평균 7.43%)",
+    "alpha_over_benchmark": "+53.69% p.p.",
+    "status": "VALIDATED — 무결 패널(207일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +41.58% (CAGR +84.6%, Sharpe 3.34, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.43%)"
   }
 }
