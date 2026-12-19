@@ -1,72 +1,5 @@
 [
   {
-    "timestamp": "2026-12-11 11:39:54",
-    "topic_id": "TOPIC_HRP_HIERARCHICAL",
-    "topic_title": "계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분",
-    "reference_source": "GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)",
-    "mathematical_formula": "w_i = w_i \\times \\frac{V_i^{-1}}{\\sum V_j^{-1}}",
-    "hypothesis": "전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.",
-    "validation_dataset": "256 days (2026-02-27 ~ 2026-12-11)",
-    "top_discovered_vaults": [
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 17,
-        "hurst": 0.582,
-        "sortino": 19.48,
-        "kelly_f": 19.7,
-        "apr_30d": 726.19,
-        "mdd": 0.74,
-        "sharpe": 2.94,
-        "leader_usd": 5453.04
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 234,
-        "hurst": 0.9,
-        "sortino": 10.85,
-        "kelly_f": 14.9,
-        "apr_30d": 211.2,
-        "mdd": 12.16,
-        "sharpe": 3.79,
-        "leader_usd": 426835.33
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 45,
-        "hurst": 0.566,
-        "sortino": 11.09,
-        "kelly_f": 23.1,
-        "apr_30d": 522.6,
-        "mdd": 6.99,
-        "sharpe": 3.44,
-        "leader_usd": 35242.72
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 233,
-        "hurst": 0.643,
-        "sortino": 8.73,
-        "kelly_f": 21.2,
-        "apr_30d": 307.9,
-        "mdd": 3.69,
-        "sharpe": 3.72,
-        "leader_usd": 1993.05
-      }
-    ],
-    "live_alpha_alerts_count": 1,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon",
-      "69 Jump Street"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-11 15:39:59",
     "topic_id": "TOPIC_GARCH_VOLATILITY",
     "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
@@ -3311,6 +3244,74 @@
         "mdd": 25.89,
         "sharpe": 4.32,
         "leader_usd": 47618.16
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-20 07:39:51",
+    "topic_id": "TOPIC_HURST_EXPONENT",
+    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
+    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
+    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
+    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
+    "validation_dataset": "265 days (2026-02-27 ~ 2026-12-20)",
+    "top_discovered_vaults": [
+      {
+        "name": "Gucky_1coin_1dot5x",
+        "address": "0xd2f03635901956b950737bbf02463dfad9f2e9e1",
+        "data_days": 231,
+        "hurst": 0.9,
+        "sortino": 0.24,
+        "kelly_f": 0.0,
+        "apr_30d": 2.41,
+        "mdd": 19.53,
+        "sharpe": 3.79,
+        "leader_usd": 4117.2
+      },
+      {
+        "name": "Helios Alpha V2",
+        "address": "0x40687f12207d1b46b633f9921c18a229fbb77d23",
+        "data_days": 15,
+        "hurst": 0.867,
+        "sortino": -6.58,
+        "kelly_f": 0.0,
+        "apr_30d": 4.0,
+        "mdd": 13.27,
+        "sharpe": -2.26,
+        "leader_usd": 5074.91
+      },
+      {
+        "name": "Hype $1 Club",
+        "address": "0x7833b1d61c016fefaa52a1da509b6daa2fbfd71b",
+        "data_days": 226,
+        "hurst": 0.853,
+        "sortino": 3.63,
+        "kelly_f": 0.0,
+        "apr_30d": 128.93,
+        "mdd": 31.27,
+        "sharpe": 4.12,
+        "leader_usd": 2073.09
+      },
+      {
+        "name": "Stratwise Multi-Asset Public",
+        "address": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
+        "data_days": 125,
+        "hurst": 0.843,
+        "sortino": -0.12,
+        "kelly_f": 0.0,
+        "apr_30d": 13.42,
+        "mdd": 7.83,
+        "sharpe": 0.98,
+        "leader_usd": 66095.35
       }
     ],
     "live_alpha_alerts_count": 3,
