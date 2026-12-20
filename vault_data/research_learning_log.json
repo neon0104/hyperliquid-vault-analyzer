@@ -1,72 +1,5 @@
 [
   {
-    "timestamp": "2026-12-12 03:42:07",
-    "topic_id": "TOPIC_FRACTIONAL_KELLY",
-    "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
-    "reference_source": "GitHub: KellyPortfolio / J.L. Kelly (1956)",
-    "mathematical_formula": "f^* = \\gamma \\times \\frac{p(b+1) - 1}{b} \\quad (\\gamma = 0.30)",
-    "hypothesis": "각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.",
-    "validation_dataset": "257 days (2026-02-27 ~ 2026-12-12)",
-    "top_discovered_vaults": [
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 45,
-        "hurst": 0.566,
-        "sortino": 11.09,
-        "kelly_f": 23.1,
-        "apr_30d": 522.71,
-        "mdd": 6.99,
-        "sharpe": 3.44,
-        "leader_usd": 35244.69
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 234,
-        "hurst": 0.62,
-        "sortino": 8.75,
-        "kelly_f": 22.3,
-        "apr_30d": 292.99,
-        "mdd": 3.69,
-        "sharpe": 3.72,
-        "leader_usd": 1996.25
-      },
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 18,
-        "hurst": 0.642,
-        "sortino": 18.87,
-        "kelly_f": 20.3,
-        "apr_30d": 728.83,
-        "mdd": 0.74,
-        "sharpe": 2.94,
-        "leader_usd": 5452.54
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 235,
-        "hurst": 0.795,
-        "sortino": 10.83,
-        "kelly_f": 15.7,
-        "apr_30d": 200.74,
-        "mdd": 12.16,
-        "sharpe": 3.79,
-        "leader_usd": 427290.11
-      }
-    ],
-    "live_alpha_alerts_count": 1,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon",
-      "69 Jump Street"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-12 07:39:52",
     "topic_id": "TOPIC_CALMAR_OMEGA_BARBELL",
     "topic_title": "Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진",
@@ -3318,6 +3251,74 @@
       }
     ],
     "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-20 23:39:56",
+    "topic_id": "TOPIC_KALMAN_DYNAMIC_BETA",
+    "topic_title": "칼만 필터(Kalman Filter) 기반 볼트 리더의 시장 베타 추종도 실시간 필터링",
+    "reference_source": "GitHub: pykalman / R.E. Kalman (1960)",
+    "mathematical_formula": "y_t = \\alpha_t + \\beta_t x_t + \\epsilon_t, \\quad \\beta_t = \\beta_{t-1} + \\eta_t",
+    "hypothesis": "비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.",
+    "validation_dataset": "265 days (2026-02-27 ~ 2026-12-20)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 47,
+        "hurst": 0.532,
+        "sortino": 10.86,
+        "kelly_f": 21.4,
+        "apr_30d": 495.88,
+        "mdd": 6.98,
+        "sharpe": 3.37,
+        "leader_usd": 35276.31
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 51,
+        "hurst": 0.6,
+        "sortino": 11.14,
+        "kelly_f": 26.6,
+        "apr_30d": 720.44,
+        "mdd": 0.74,
+        "sharpe": 2.92,
+        "leader_usd": 5459.09
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 230,
+        "hurst": 0.575,
+        "sortino": 7.38,
+        "kelly_f": 20.1,
+        "apr_30d": 250.14,
+        "mdd": 3.69,
+        "sharpe": 3.71,
+        "leader_usd": 2026.97
+      },
+      {
+        "name": "GeorgV Copytrading",
+        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+        "data_days": 156,
+        "hurst": 0.581,
+        "sortino": 1.56,
+        "kelly_f": 2.2,
+        "apr_30d": 225.71,
+        "mdd": 25.89,
+        "sharpe": 4.32,
+        "leader_usd": 47618.16
+      }
+    ],
+    "live_alpha_alerts_count": 4,
     "live_rising_stars": [
       "Cold Process",
       "+convexity",
