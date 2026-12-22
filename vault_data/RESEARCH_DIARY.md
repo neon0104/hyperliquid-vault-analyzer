@@ -1,23 +1,23 @@
-# 🧠 Hyperliquid Vault AI 자율 연구 및 실시간 상위 볼트 알파 모니터
+# 🧠 Hyperliquid Vault AI 자율 연구 및 지속 학습 일지 (Research Diary)
 
-> 4시간마다 상위 볼트(`TVL >= $40k`)의 실시간 온체인 포지션·리더 순유출입·OLS 추세·쌍둥이 상관계수를 감시하고, 실증 검증된 전략 고도화 후보를 자동 축적하는 AI 리서치 일지입니다.
+> 이 문서는 AI 퀀트 연구원이 매 시간 GitHub 오픈소스 퀀트 리서치, 수학적 모델, 온체인 시계열 데이터를 자율 학습하고 검증한 누적 연구 일지입니다.
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-23 03:41:50 | 국면: `NEUTRAL`)
-- 스캔 대상: `71개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `11개`
+## 📅 연구 기록: 2026-12-23 03:39:38
+### 🔬 주제: **Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진**
+* **레퍼런스 출처**: `GitHub: skfolio / Shadwick & Keating (2002)`
+* **수학적 모델**: $\Omega(L) = \frac{\int_L^\infty (1-F(x))dx}{\int_{-\infty}^L F(x)dx}$
+* **핵심 가설**: MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.
+* **검증 데이터**: `267 days (2026-02-27 ~ 2026-12-23)`
 
-### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
-- **Cold Process** (`TVL $255,967`, Skin `5.0%`): 180d `+56.8%` · 60d `+9.6%` · OLS `+12.50%/월 (R²=0.97)` · MDD `13.0%` · 보유최대상관 `+0.04`, uPnL -5.95%
-- **+convexity** (`TVL $1,888,616`, Skin `22.5%`): 180d `+43.8%` · 60d `+30.7%` · OLS `+7.29%/월 (R²=0.76)` · MDD `12.2%` · 보유최대상관 `+0.69`, uPnL +0.00%
-- **Passivbot Canon** (`TVL $47,379`, Skin `5.0%`): 180d `+29.2%` · 60d `+11.4%` · OLS `+4.91%/월 (R²=0.91)` · MDD `8.6%` · 보유최대상관 `+0.14`, uPnL -0.33%
-- **FuturAI Labs - High Sharpe, Medium Volat** (`TVL $296,454`, Skin `5.0%`): 180d `+27.1%` · 60d `+19.8%` · OLS `+3.24%/월 (R²=0.57)` · MDD `6.5%` · 보유최대상관 `+0.42`, uPnL +3.06%
-- **Edge & Hedge** (`TVL $570,253`, Skin `86.2%`): 180d `+13.4%` · 60d `+5.7%` · OLS `+2.56%/월 (R²=0.67)` · MDD `23.5%` · 보유최대상관 `+0.04`, uPnL +4.55%
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **OpenClaw**: Hurst `0.538` | Sortino `10.87` | Kelly `23.1%` | 30일 APR `478.11%` | Sharpe `3.37`
+  - **Bunny**: Hurst `0.569` | Sortino `11.14` | Kelly `27.6%` | 30일 APR `710.61%` | Sharpe `2.92`
+  - **BitRocket**: Hurst `0.575` | Sortino `7.51` | Kelly `21.2%` | 30일 APR `235.85%` | Sharpe `3.73`
+  - **Hype $1 Club**: Hurst `0.669` | Sortino `3.57` | Kelly `0.0%` | 30일 APR `248.88%` | Sharpe `4.17`
 
-### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
-- **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
-- **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
-- **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -247,23 +247,6 @@
 * **레퍼런스 출처**: `GitHub: QuantConnect / Z. Kakushadze & J.A. Serur (2018)`
 * **수학적 모델**: $t_{1/2} = \frac{\ln(2)}{\lambda}$
 * **핵심 가설**: TVL 급증으로 인한 슬리피지 증가 및 전략 복제로 발생하는 알파 감쇄 곡선을 지수 감쇄 모델($A(t) = A_0 e^{-\lambda t}$)로 추적하여 최적의 이탈 시점을 산출함.
-* **검증 데이터**: `264 days (2026-02-27 ~ 2026-12-19)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **OpenClaw**: Hurst `0.52` | Sortino `10.86` | Kelly `23.1%` | 30일 APR `497.43%` | Sharpe `3.37`
-  - **Bunny**: Hurst `0.582` | Sortino `11.14` | Kelly `26.6%` | 30일 APR `721.03%` | Sharpe `2.92`
-  - **BitRocket**: Hurst `0.568` | Sortino `7.38` | Kelly `20.1%` | 30일 APR `284.21%` | Sharpe `3.75`
-  - **GeorgV Copytrading**: Hurst `0.563` | Sortino `1.43` | Kelly `1.4%` | 30일 APR `202.33%` | Sharpe `4.25`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-19 15:40:02
-### 🔬 주제: **칼만 필터(Kalman Filter) 기반 볼트 리더의 시장 베타 추종도 실시간 필터링**
-* **레퍼런스 출처**: `GitHub: pykalman / R.E. Kalman (1960)`
-* **수학적 모델**: $y_t = \alpha_t + \beta_t x_t + \epsilon_t, \quad \beta_t = \beta_{t-1} + \eta_t$
-* **핵심 가설**: 비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.
 * **검증 데이터**: `264 days (2026-02-27 ~ 2026-12-19)`
 
 #### 🧪 실증 발견 및 온체인 볼트 분석 결과:
