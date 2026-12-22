@@ -1,72 +1,5 @@
 [
   {
-    "timestamp": "2026-12-12 19:39:56",
-    "topic_id": "TOPIC_HRP_HIERARCHICAL",
-    "topic_title": "계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분",
-    "reference_source": "GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)",
-    "mathematical_formula": "w_i = w_i \\times \\frac{V_i^{-1}}{\\sum V_j^{-1}}",
-    "hypothesis": "전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.",
-    "validation_dataset": "257 days (2026-02-27 ~ 2026-12-12)",
-    "top_discovered_vaults": [
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 18,
-        "hurst": 0.642,
-        "sortino": 18.87,
-        "kelly_f": 20.3,
-        "apr_30d": 728.83,
-        "mdd": 0.74,
-        "sharpe": 2.94,
-        "leader_usd": 5452.54
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 235,
-        "hurst": 0.795,
-        "sortino": 10.83,
-        "kelly_f": 15.7,
-        "apr_30d": 200.74,
-        "mdd": 12.16,
-        "sharpe": 3.79,
-        "leader_usd": 427290.11
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 45,
-        "hurst": 0.566,
-        "sortino": 11.09,
-        "kelly_f": 23.1,
-        "apr_30d": 522.71,
-        "mdd": 6.99,
-        "sharpe": 3.44,
-        "leader_usd": 35244.69
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 234,
-        "hurst": 0.62,
-        "sortino": 8.75,
-        "kelly_f": 22.3,
-        "apr_30d": 292.99,
-        "mdd": 3.69,
-        "sharpe": 3.72,
-        "leader_usd": 1996.25
-      }
-    ],
-    "live_alpha_alerts_count": 1,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon",
-      "69 Jump Street"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-12 23:40:03",
     "topic_id": "TOPIC_GARCH_VOLATILITY",
     "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
@@ -3319,6 +3252,74 @@
         "mdd": 27.98,
         "sharpe": 4.13,
         "leader_usd": 1987.65
+      }
+    ],
+    "live_alpha_alerts_count": 2,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-22 23:39:32",
+    "topic_id": "TOPIC_HURST_EXPONENT",
+    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
+    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
+    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
+    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
+    "validation_dataset": "266 days (2026-02-27 ~ 2026-12-22)",
+    "top_discovered_vaults": [
+      {
+        "name": "Quantitative Market Neutral Strategy",
+        "address": "0x14ecb3f4932522b8d508fa6e237e2746a4999feb",
+        "data_days": 203,
+        "hurst": 0.868,
+        "sortino": 2.79,
+        "kelly_f": 11.3,
+        "apr_30d": 41.16,
+        "mdd": 32.05,
+        "sharpe": 2.77,
+        "leader_usd": 98505.4
+      },
+      {
+        "name": "Helios Alpha V2",
+        "address": "0x40687f12207d1b46b633f9921c18a229fbb77d23",
+        "data_days": 15,
+        "hurst": 0.867,
+        "sortino": -6.58,
+        "kelly_f": 0.0,
+        "apr_30d": 16.3,
+        "mdd": 13.5,
+        "sharpe": -2.29,
+        "leader_usd": 5064.77
+      },
+      {
+        "name": "Athena Aegis-Systematic Trend + Hedge",
+        "address": "0x9159ed85f9bb95c69aefe12aa8a0919e46750bc8",
+        "data_days": 41,
+        "hurst": 0.83,
+        "sortino": 2.07,
+        "kelly_f": 0.0,
+        "apr_30d": 170.46,
+        "mdd": 18.9,
+        "sharpe": 1.36,
+        "leader_usd": 11642.08
+      },
+      {
+        "name": "L/S Momentum Strategy",
+        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
+        "data_days": 234,
+        "hurst": 0.806,
+        "sortino": 1.81,
+        "kelly_f": 8.8,
+        "apr_30d": 8.66,
+        "mdd": 29.74,
+        "sharpe": 2.13,
+        "leader_usd": 12644.21
       }
     ],
     "live_alpha_alerts_count": 2,

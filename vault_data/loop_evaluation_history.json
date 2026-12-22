@@ -2420,36 +2420,36 @@
   {
     "evaluated_date": "2026-12-22",
     "referenced_date": "2026-12-20",
-    "portfolio_24h_profit_usd": -667.65,
-    "portfolio_24h_return_pct": -0.6677,
+    "portfolio_24h_profit_usd": 531.33,
+    "portfolio_24h_return_pct": 0.5313,
     "evaluated_holdings": [
+      {
+        "vault_name": "Akka Hyper AI",
+        "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+        "allocated_usd": 35000.0,
+        "actual_24h_gain_usd": -218.37,
+        "actual_24h_return_pct": -0.6239
+      },
       {
         "vault_name": "OpenClaw",
         "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "allocated_usd": 26004.16,
+        "allocated_usd": 26004.53,
         "actual_24h_gain_usd": 2.95,
         "actual_24h_return_pct": 0.0114
       },
       {
         "vault_name": "Symphony",
         "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
-        "allocated_usd": 23709.87,
-        "actual_24h_gain_usd": 58.14,
+        "allocated_usd": 18357.91,
+        "actual_24h_gain_usd": 45.02,
         "actual_24h_return_pct": 0.2452
       },
       {
-        "vault_name": "GeorgV Copytrading",
-        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
-        "allocated_usd": 24186.51,
-        "actual_24h_gain_usd": -686.06,
-        "actual_24h_return_pct": -2.8365
-      },
-      {
-        "vault_name": "Edge & Hedge",
-        "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
-        "allocated_usd": 26099.46,
-        "actual_24h_gain_usd": -42.68,
-        "actual_24h_return_pct": -0.1635
+        "vault_name": "Goon Edging",
+        "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+        "allocated_usd": 20637.57,
+        "actual_24h_gain_usd": 701.73,
+        "actual_24h_return_pct": 3.4002
       }
     ]
   }

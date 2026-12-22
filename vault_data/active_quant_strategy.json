@@ -1,47 +1,47 @@
 {
-  "updated_at": "2026-12-22T19:39:56.161219",
+  "updated_at": "2026-12-22T23:39:31.288479",
   "champion_strategy": {
     "strategy_name": "SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%)",
     "description": "투트랙 고스킨(>=30%/$20k OR $40k/12%) · 핵심 4슬롯(35%) · 180d 체질개선 · 실질붕괴 비상가드",
-    "total_return_pct": 25.13,
-    "phase_min_return_pct": 0.1,
+    "total_return_pct": 24.95,
+    "phase_min_return_pct": -0.49,
     "phase_max_return_pct": 81.73,
-    "positive_offsets": "14/14",
-    "cagr_pct": 51.74,
-    "sharpe_ratio": 1.53,
-    "sortino_ratio": 2.47,
-    "max_drawdown_pct": 11.79,
-    "calmar_ratio": 4.39,
-    "final_capital": 125129.1
+    "positive_offsets": "13/14",
+    "cagr_pct": 51.41,
+    "sharpe_ratio": 1.52,
+    "sortino_ratio": 2.45,
+    "max_drawdown_pct": 11.84,
+    "calmar_ratio": 4.34,
+    "final_capital": 124945.55
   },
   "tournament_rankings": [
     {
       "strategy_name": "SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%)",
       "description": "투트랙 고스킨(>=30%/$20k OR $40k/12%) · 핵심 4슬롯(35%) · 180d 체질개선 · 실질붕괴 비상가드",
-      "total_return_pct": 25.13,
-      "phase_min_return_pct": 0.1,
+      "total_return_pct": 24.95,
+      "phase_min_return_pct": -0.49,
       "phase_max_return_pct": 81.73,
-      "positive_offsets": "14/14",
-      "cagr_pct": 51.74,
-      "sharpe_ratio": 1.53,
-      "sortino_ratio": 2.47,
-      "max_drawdown_pct": 11.79,
-      "calmar_ratio": 4.39,
-      "final_capital": 125129.1
+      "positive_offsets": "13/14",
+      "cagr_pct": 51.41,
+      "sharpe_ratio": 1.52,
+      "sortino_ratio": 2.45,
+      "max_drawdown_pct": 11.84,
+      "calmar_ratio": 4.34,
+      "final_capital": 124945.55
     },
     {
       "strategy_name": "Fractional Kelly 0.3x Optimizer",
       "description": "승률과 손익비를 최적화한 0.3x 부분 켈리 비중 배분",
-      "total_return_pct": -1.02,
+      "total_return_pct": -1.06,
       "phase_min_return_pct": -20.07,
-      "phase_max_return_pct": 8.48,
+      "phase_max_return_pct": 8.39,
       "positive_offsets": "8/14",
-      "cagr_pct": -1.44,
-      "sharpe_ratio": 0.09,
-      "sortino_ratio": 0.19,
+      "cagr_pct": -1.5,
+      "sharpe_ratio": 0.08,
+      "sortino_ratio": 0.18,
       "max_drawdown_pct": 12.27,
       "calmar_ratio": -0.12,
-      "final_capital": 98976.14
+      "final_capital": 98944.21
     },
     {
       "strategy_name": "Dynamic Dual Momentum + Volatility Filter",
@@ -55,7 +55,7 @@
       "sortino_ratio": 0.31,
       "max_drawdown_pct": 19.81,
       "calmar_ratio": -0.16,
-      "final_capital": 96819.5
+      "final_capital": 96819.18
     },
     {
       "strategy_name": "Barbell Skin-In-Game Heavy (60:40)",
