@@ -491,13 +491,40 @@ PORTFOLIO_HISTORY_FILE = os.path.join(DATA_DIR, "portfolio_history.json")
 
 
 def load_portfolio_history():
-    """저장된 포트폴리오 이력 로드"""
+    """저장된 포트폴리오 이력 로드 (손상 시 .bak 자동 폴백, 무음 초기화 방지)"""
+    bak_path = str(PORTFOLIO_HISTORY_FILE) + ".bak"
     if not os.path.exists(PORTFOLIO_HISTORY_FILE):
+        if os.path.exists(bak_path):
+            try:
+                with open(bak_path, encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    print(f"  [WARN] {PORTFOLIO_HISTORY_FILE} 없음 → .bak 복구 로드 ({len(data)}일)")
+                    return data
+            except Exception:
+                pass
         return {}
     try:
         with open(str(PORTFOLIO_HISTORY_FILE), encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+        raise ValueError("portfolio_history.json root is not a JSON object")
+    except Exception as primary_err:
+        print(f"  [WARN] {PORTFOLIO_HISTORY_FILE} 파싱 실패 ({primary_err}) → .bak 폴백 시도")
+        if os.path.exists(bak_path):
+            try:
+                with open(bak_path, encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    print(f"  [WARN] .bak에서 포트폴리오 이력 복구 성공 ({len(data)}일)")
+                    return data
+            except Exception as bak_err:
+                print(f"  [ERROR] .bak 로드도 실패: {bak_err}")
+        if os.path.getsize(PORTFOLIO_HISTORY_FILE) > 0:
+            raise RuntimeError(
+                f"{PORTFOLIO_HISTORY_FILE} 손상 및 .bak 복구 실패로 무음 초기화를 중단합니다: {primary_err}"
+            ) from primary_err
         return {}
 
 

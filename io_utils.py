@@ -33,9 +33,11 @@ def atomic_write_json(path, obj, keep_bak=True, **json_kwargs):
             json.dump(obj, f, **json_kwargs)
             f.flush()
             os.fsync(f.fileno())
-        # 교체 직전, 파싱 가능한 마지막 상태를 .bak 로 보존
+        # 교체 직전, 파싱 가능한 마지막 상태만 .bak 로 보존 (손상 파일로 정상 .bak 덮어쓰기 방지)
         if keep_bak and os.path.exists(path):
             try:
+                with open(path, "r", encoding="utf-8") as existing_f:
+                    json.load(existing_f)
                 shutil.copy2(path, path + ".bak")
             except Exception:
                 pass
