@@ -2406,49 +2406,35 @@
   {
     "evaluated_date": "2026-12-23",
     "referenced_date": "2026-12-22",
-    "portfolio_24h_profit_usd": -276.71,
-    "portfolio_24h_return_pct": -0.2767,
+    "portfolio_24h_profit_usd": -154.73,
+    "portfolio_24h_return_pct": -0.1547,
     "evaluated_holdings": [
       {
         "vault_name": "OpenClaw",
         "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "allocated_usd": 11504.21,
-        "actual_24h_gain_usd": 0.14,
+        "allocated_usd": 26843.38,
+        "actual_24h_gain_usd": 0.33,
         "actual_24h_return_pct": 0.0012
+      },
+      {
+        "vault_name": "Akka Hyper AI",
+        "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+        "allocated_usd": 35000.0,
+        "actual_24h_gain_usd": -62.83,
+        "actual_24h_return_pct": -0.1795
       },
       {
         "vault_name": "Symphony",
         "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
-        "allocated_usd": 25000.0,
-        "actual_24h_gain_usd": -51.5,
+        "allocated_usd": 19094.79,
+        "actual_24h_gain_usd": -39.33,
         "actual_24h_return_pct": -0.206
-      },
-      {
-        "vault_name": "-VectorZero-",
-        "address": "0x241ba250828c6a1289330aeec301e7bdcef31a43",
-        "allocated_usd": 9060.43,
-        "actual_24h_gain_usd": 0.0,
-        "actual_24h_return_pct": 0.0
-      },
-      {
-        "vault_name": "reverse mid curver",
-        "address": "0x797327122c5ed1b1530e452b7f8723ba834b4c6a",
-        "allocated_usd": 14157.39,
-        "actual_24h_gain_usd": -38.96,
-        "actual_24h_return_pct": -0.2752
-      },
-      {
-        "vault_name": "Edge & Hedge",
-        "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
-        "allocated_usd": 20565.42,
-        "actual_24h_gain_usd": -131.69,
-        "actual_24h_return_pct": -0.6403
       },
       {
         "vault_name": "GeorgV Copytrading",
         "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
-        "allocated_usd": 19712.55,
-        "actual_24h_gain_usd": -54.7,
+        "allocated_usd": 19061.83,
+        "actual_24h_gain_usd": -52.89,
         "actual_24h_return_pct": -0.2775
       }
     ]
