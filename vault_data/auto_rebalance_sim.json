@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-23",
-  "days": 209,
+  "period": "2026-05-27 to 2026-12-24",
+  "days": 210,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -211,23 +211,24 @@
     "2026-12-19",
     "2026-12-20",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
   ],
   "initial_capital": 100000.0,
-  "final_value": 141840.27,
-  "total_return": 41.84,
-  "cagr": 84.12,
+  "final_value": 143895.52,
+  "total_return": 43.9,
+  "cagr": 88.24,
   "mdd": -5.33,
   "mean_offset_mdd": -7.43,
   "worst_offset_mdd": -11.36,
-  "sharpe": 3.34,
-  "sortino": 6.38,
-  "calmar": 11.32,
-  "win_rate": 54.5,
-  "fees": 7515.47,
+  "sharpe": 3.45,
+  "sortino": 6.63,
+  "calmar": 11.87,
+  "win_rate": 54.8,
+  "fees": 7521.65,
   "positive_offsets": "14/14",
   "ejection_count": 8,
-  "rebalance_count": 15,
+  "rebalance_count": 16,
   "strategy": {
     "name": "🏆 SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9% · 4슬롯 35% · 실질붕괴 비상가드 · 10% HWM · 14-Offset 전위상 평균)",
     "values": [
@@ -440,9 +441,10 @@
       141251.72,
       141584.95,
       141684.32,
-      141840.27
+      141840.27,
+      143895.52
     ],
-    "fees": 7515.47,
+    "fees": 7521.65,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -620,6 +622,18 @@
           "22Cap": "21.7%",
           "Edge & Hedge": "21.7%",
           "GeorgV Copytrading": "21.7%"
+        }
+      },
+      {
+        "date": "2026-12-24",
+        "reason": "🔄 14일 정기 SGRA+ v3.5 4슬롯·HWM 보존 델타 리밸런싱 (BULL)",
+        "details": "보유 5개 볼트 | 현금 예비금 1.3% | 수수료/슬리피지 $86.51",
+        "allocations": {
+          "22Cap": "21.7%",
+          "GeorgV Copytrading": "23.0%",
+          "Goon Edging": "23.0%",
+          "+convexity": "7.9%",
+          "Symphony": "23.0%"
         }
       }
     ],
@@ -11552,16 +11566,68 @@
             "return_pct": -0.36
           }
         ]
+      },
+      "2026-12-24": {
+        "total_value": 138004.46,
+        "total_return": 38.0,
+        "cash": 1804.87,
+        "holdings": [
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 29963.37,
+            "cost": 29040.12,
+            "profit": 923.26,
+            "return_pct": 3.18
+          },
+          {
+            "name": "GeorgV Copytrading",
+            "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+            "type": "CORE_SGRA_V35",
+            "amount": 31782.88,
+            "cost": 30274.74,
+            "profit": 1508.14,
+            "return_pct": 4.98
+          },
+          {
+            "name": "Goon Edging",
+            "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+            "type": "CORE_SGRA_V35",
+            "amount": 31766.32,
+            "cost": 31588.59,
+            "profit": 177.73,
+            "return_pct": 0.56
+          },
+          {
+            "name": "+convexity",
+            "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 10926.27,
+            "cost": 10969.69,
+            "profit": -43.42,
+            "return_pct": -0.4
+          },
+          {
+            "name": "Symphony",
+            "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 31760.75,
+            "cost": 31760.75,
+            "profit": 0.0,
+            "return_pct": 0.0
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 85982.04,
-    "total_return": -14.02,
-    "cagr": -23.18,
+    "final_value": 87948.44,
+    "total_return": -12.05,
+    "cagr": -20.0,
     "mdd": -29.06,
-    "sharpe": -0.87,
+    "sharpe": -0.71,
     "values": [
       100000.0,
       98779.88,
@@ -11772,14 +11838,15 @@
       87082.2,
       87897.13,
       85962.44,
-      85982.04
+      85982.04,
+      87948.44
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 54.5,
-    "cumulative_fees_paid": "$7,515.47",
+    "accuracy_rate": 54.8,
+    "cumulative_fees_paid": "$7,521.65",
     "volatility_drag_reduction": "23.7% p.p. MDD 방어 (개별 오프셋 평균 7.43%)",
-    "alpha_over_benchmark": "+55.86% p.p.",
-    "status": "VALIDATED — 무결 패널(209일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +41.84% (CAGR +84.1%, Sharpe 3.34, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.43%)"
+    "alpha_over_benchmark": "+55.95% p.p.",
+    "status": "VALIDATED — 무결 패널(210일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +43.90% (CAGR +88.2%, Sharpe 3.45, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.43%)"
   }
 }
