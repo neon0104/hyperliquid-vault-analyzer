@@ -4,23 +4,37 @@
 
 ---
 
-## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-23 19:39:25 | 국면: `NEUTRAL`)
+## 🛰️ 실시간 상위 볼트 알파·리스크 레이더 (2026-12-23 23:39:30 | 국면: `NEUTRAL`)
 - 스캔 대상: `71개` 상위 볼트 (`TVL >= $40k`) / 실시간 온체인 포지션 정밀 조회 `11개`
 
-### 🚨 실시간 리스크·함정 경보
-- **[WARN] `HIGH_MARGIN_USAGE` — Edge & Hedge**: 온체인 증거금 사용률 과다 (45.1%, 총레버리지 2.94x)
-
 ### 💎 미발굴 라이징스타 고알파 볼트 Top 8 (180일 우상향 OLS 검증)
-- **Cold Process** (`TVL $255,967`, Skin `5.0%`): 180d `+56.8%` · 60d `+9.6%` · OLS `+12.50%/월 (R²=0.97)` · MDD `13.0%` · 보유최대상관 `+0.04`, uPnL -2.11%
-- **+convexity** (`TVL $1,888,616`, Skin `22.5%`): 180d `+43.8%` · 60d `+30.7%` · OLS `+7.29%/월 (R²=0.76)` · MDD `12.2%` · 보유최대상관 `+0.69`, uPnL -0.05%
-- **Passivbot Canon** (`TVL $47,379`, Skin `5.0%`): 180d `+29.2%` · 60d `+11.4%` · OLS `+4.91%/월 (R²=0.91)` · MDD `8.6%` · 보유최대상관 `+0.14`, uPnL -0.00%
-- **FuturAI Labs - High Sharpe, Medium Volat** (`TVL $296,454`, Skin `5.0%`): 180d `+27.1%` · 60d `+19.8%` · OLS `+3.24%/월 (R²=0.57)` · MDD `6.5%` · 보유최대상관 `+0.42`, uPnL +1.76%
-- **Edge & Hedge** (`TVL $570,253`, Skin `86.2%`): 180d `+13.4%` · 60d `+5.7%` · OLS `+2.56%/월 (R²=0.67)` · MDD `23.5%` · 보유최대상관 `+0.04`, uPnL +2.38%
+- **Cold Process** (`TVL $255,967`, Skin `5.0%`): 180d `+56.8%` · 60d `+9.6%` · OLS `+12.50%/월 (R²=0.97)` · MDD `13.0%` · 보유최대상관 `+0.04`, uPnL -2.45%
+- **+convexity** (`TVL $1,888,616`, Skin `22.5%`): 180d `+43.8%` · 60d `+30.7%` · OLS `+7.29%/월 (R²=0.76)` · MDD `12.2%` · 보유최대상관 `+0.69`, uPnL +0.04%
+- **Passivbot Canon** (`TVL $47,379`, Skin `5.0%`): 180d `+29.2%` · 60d `+11.4%` · OLS `+4.91%/월 (R²=0.91)` · MDD `8.6%` · 보유최대상관 `+0.14`, uPnL -0.02%
+- **FuturAI Labs - High Sharpe, Medium Volat** (`TVL $296,454`, Skin `5.0%`): 180d `+27.1%` · 60d `+19.8%` · OLS `+3.24%/월 (R²=0.57)` · MDD `6.5%` · 보유최대상관 `+0.42`, uPnL +1.59%
+- **Edge & Hedge** (`TVL $570,253`, Skin `86.2%`): 180d `+13.4%` · 60d `+5.7%` · OLS `+2.56%/월 (R²=0.67)` · MDD `23.5%` · 보유최대상관 `+0.04`, uPnL +2.81%
 
 ### 🧪 외표본 검증 완료 전략 고도화 도전자 (승인 대기)
 - **SGRA+ v3.6-Alpha (dd_rat > 0.80 감쇄)**: 역사적 MDD 경계(dd_rat>0.80) 함정 볼트 점수 감쇄 — 163d CAGR +81.4%->+89.7%, Sh 3.42->3.90, OffMDD 6.89%->5.35% (P1/P2/P3 전구간 개선, 11/14 오프셋 승)
 - **비상탈출 쿨다운 동일리더/쌍둥이(corr>=0.85) 확장 가드**: Symphony 비상탈출 후 동일리더 쌍둥이 Sentiment Edge(corr +0.995) 우회 편입 원천 차단
 - **SGRA+ v3.6-Balanced (C1 + 75/25 Equal/InvVol60)**: C1 + 고변동성 슬롯 완만 축소 — 163d CAGR +85.8%, Sh 3.92, Calmar 25.4, 최악 OffMDD 9.84% (<10%)
+
+---
+
+## 📅 연구 기록: 2026-12-23 23:39:30
+### 🔬 주제: **하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화**
+* **레퍼런스 출처**: `GitHub: Riskfolio-Lib / Frank Sortino (1994)`
+* **수학적 모델**: $Sortino = \frac{R_p - R_f}{\sqrt{\frac{1}{N}\sum_{t=1}^N \min(0, R_t - MAR)^2}}$
+* **핵심 가설**: 상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.
+* **검증 데이터**: `267 days (2026-02-27 ~ 2026-12-23)`
+
+#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
+  - **Bunny**: Hurst `0.615` | Sortino `20.54` | Kelly `23.4%` | 30일 APR `710.61%` | Sharpe `2.92`
+  - **OpenClaw**: Hurst `0.538` | Sortino `10.87` | Kelly `23.1%` | 30일 APR `478.11%` | Sharpe `3.37`
+  - **+convexity**: Hurst `0.671` | Sortino `10.34` | Kelly `14.1%` | 30일 APR `100.02%` | Sharpe `3.68`
+  - **Passivbot Canon**: Hurst `0.617` | Sortino `9.37` | Kelly `16.7%` | 30일 APR `91.15%` | Sharpe `6.78`
+
+**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
 ---
 
@@ -257,23 +271,6 @@
   - **Bunny**: Hurst `0.6` | Sortino `11.14` | Kelly `26.6%` | 30일 APR `720.44%` | Sharpe `2.92`
   - **BitRocket**: Hurst `0.575` | Sortino `7.38` | Kelly `20.1%` | 30일 APR `250.14%` | Sharpe `3.71`
   - **GeorgV Copytrading**: Hurst `0.581` | Sortino `1.56` | Kelly `2.2%` | 30일 APR `225.71%` | Sharpe `4.32`
-
-**💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
-
----
-
-## 📅 연구 기록: 2026-12-20 15:40:24
-### 🔬 주제: **0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징**
-* **레퍼런스 출처**: `GitHub: KellyPortfolio / J.L. Kelly (1956)`
-* **수학적 모델**: $f^* = \gamma \times \frac{p(b+1) - 1}{b} \quad (\gamma = 0.30)$
-* **핵심 가설**: 각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.
-* **검증 데이터**: `265 days (2026-02-27 ~ 2026-12-20)`
-
-#### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **Bunny**: Hurst `0.6` | Sortino `11.14` | Kelly `26.6%` | 30일 APR `720.44%` | Sharpe `2.92`
-  - **OpenClaw**: Hurst `0.532` | Sortino `10.86` | Kelly `21.4%` | 30일 APR `495.88%` | Sharpe `3.37`
-  - **BitRocket**: Hurst `0.575` | Sortino `7.38` | Kelly `20.1%` | 30일 APR `250.14%` | Sharpe `3.71`
-  - **Passivbot Canon**: Hurst `0.603` | Sortino `9.56` | Kelly `18.9%` | 30일 APR `71.49%` | Sharpe `6.64`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
