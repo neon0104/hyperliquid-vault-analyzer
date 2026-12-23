@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-23T11:39:37.188589",
+  "timestamp": "2026-12-23T15:39:38.229428",
   "latest_data_date": "2026-12-23",
   "self_evaluation_24h": {
     "evaluated_date": "2026-12-23",
@@ -63,9 +63,19 @@
     "sortino_ratio": 1.95,
     "max_drawdown_pct": 10.13,
     "calmar_ratio": 2.77,
-    "final_capital": 114919.68
+    "final_capital": 114919.36
   },
   "recommended_portfolio": [
+    {
+      "name": "Symphony",
+      "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+      "allocation_pct": 25.23,
+      "allocation_usd": 25232.37,
+      "apr_30d": -49.62,
+      "mdd": 13.89,
+      "sharpe_ratio": 2.88,
+      "leader_equity_usd": 167678.19
+    },
     {
       "name": "Akka Hyper AI",
       "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
@@ -77,30 +87,10 @@
       "leader_equity_usd": 85650.39
     },
     {
-      "name": "Symphony",
-      "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
-      "allocation_pct": 23.5,
-      "allocation_usd": 23499.83,
-      "apr_30d": -49.62,
-      "mdd": 13.89,
-      "sharpe_ratio": 2.88,
-      "leader_equity_usd": 167678.19
-    },
-    {
-      "name": "Edge & Hedge",
-      "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
-      "allocation_pct": 18.31,
-      "allocation_usd": 18314.07,
-      "apr_30d": 62.34,
-      "mdd": 23.46,
-      "sharpe_ratio": 1.32,
-      "leader_equity_usd": 491757.87
-    },
-    {
       "name": "reverse mid curver",
       "address": "0x797327122c5ed1b1530e452b7f8723ba834b4c6a",
-      "allocation_pct": 12.62,
-      "allocation_usd": 12620.16,
+      "allocation_pct": 18.17,
+      "allocation_usd": 18173.4,
       "apr_30d": 2.84,
       "mdd": 38.46,
       "sharpe_ratio": -1.39,
@@ -109,18 +99,28 @@
     {
       "name": "OpenClaw",
       "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-      "allocation_pct": 11.51,
-      "allocation_usd": 11505.0,
+      "allocation_pct": 11.61,
+      "allocation_usd": 11611.18,
       "apr_30d": 478.11,
       "mdd": 6.98,
       "sharpe_ratio": 3.37,
       "leader_equity_usd": 35280.75
     },
     {
+      "name": "Hypernova",
+      "address": "0x800b3a897847d35835b41e986ef50c153861f1bf",
+      "allocation_pct": 10.84,
+      "allocation_usd": 10838.48,
+      "apr_30d": -30.64,
+      "mdd": 16.14,
+      "sharpe_ratio": 1.14,
+      "leader_equity_usd": 35789.58
+    },
+    {
       "name": "-VectorZero-",
       "address": "0x241ba250828c6a1289330aeec301e7bdcef31a43",
-      "allocation_pct": 9.06,
-      "allocation_usd": 9060.94,
+      "allocation_pct": 9.14,
+      "allocation_usd": 9144.57,
       "apr_30d": -1.05,
       "mdd": 30.55,
       "sharpe_ratio": 4.67,
@@ -140,7 +140,7 @@
       "sortino_ratio": 1.95,
       "max_drawdown_pct": 10.13,
       "calmar_ratio": 2.77,
-      "final_capital": 114919.68
+      "final_capital": 114919.36
     },
     {
       "strategy_name": "Fractional Kelly 0.3x Optimizer",
@@ -154,7 +154,7 @@
       "sortino_ratio": 0.23,
       "max_drawdown_pct": 12.27,
       "calmar_ratio": -0.08,
-      "final_capital": 99267.49
+      "final_capital": 99266.42
     },
     {
       "strategy_name": "Dynamic Dual Momentum + Volatility Filter",
