@@ -1,11 +1,16 @@
 {
   "analysis_date": "2026-12-25",
+<<<<<<< HEAD
   "updated_at": "2026-12-25T03:42:04.640607",
+=======
+  "updated_at": "2026-12-25T03:41:43.825200",
+>>>>>>> 5e9a3a49599c40ae33dde06796e697c7398f2147
   "total_capital": 100000.0,
   "regime": "BEAR",
   "cash_reserve_pct": 0.0,
   "cash_reserve_usd": 0.0,
   "portfolio_summary": {
+<<<<<<< HEAD
     "expected_apr": 45.23,
     "portfolio_mdd_estimate": 5.74,
     "estimated_monthly_profit_usd": 3769.45,
@@ -32,11 +37,43 @@
       "sgra_score": 0.6733,
       "action_guide": "🎯 검증된 지지선 근접 가중 매수 (현재DD 9.0% / MaxMDD 16.4%)",
       "is_dip": true
+=======
+    "expected_apr": 4.12,
+    "portfolio_mdd_estimate": 5.1,
+    "target_portfolio_mdd_pct": 8.9,
+    "estimated_monthly_profit_usd": 343.75,
+    "estimated_annual_profit_usd": 4125.0,
+    "strategy_framework": "SGRA+ v3.5 High-Alpha Shield (Target MDD 8.9%, 4-Slot 35% Cap, Dual-Tier Skin >=30%/$40k, True-Collapse Emergency Guard [14d<-10% & 7d<-6.5%], 180d Rescue, HWM Principal Shield)"
+  },
+  "master_portfolio": [
+    {
+      "role": "🚀 ALPHA (고스킨 복리유지)",
+      "name": "Edge & Hedge",
+      "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": 52.8,
+      "ret_14d_pct": 6.26,
+      "mdd": 23.46,
+      "mdd_60d": 11.68,
+      "beta_down": -0.04,
+      "curr_dd": 12.49,
+      "sharpe": 1.3,
+      "sortino": 0.64,
+      "hurst": 0.413,
+      "robustness": 0.498,
+      "leader_ratio_pct": 87.4,
+      "leader_usd": 490130.0,
+      "sgra_score": 0.566,
+      "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn -0.04 · 60dMDD 11.7%)",
+      "is_dip": false
+>>>>>>> 5e9a3a49599c40ae33dde06796e697c7398f2147
     },
     {
       "role": "🛡️ CORE (우량·지지선 가중)",
       "name": "Goon Edging",
       "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+<<<<<<< HEAD
       "allocation_pct": 16.67,
       "allocated_usd": 16666.67,
       "apr_30d": -19.7,
@@ -52,11 +89,31 @@
       "sgra_score": 0.6404,
       "action_guide": "🎯 검증된 지지선 근접 가중 매수 (현재DD 10.5% / MaxMDD 16.2%)",
       "is_dip": true
+=======
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": -19.3,
+      "ret_14d_pct": -0.53,
+      "mdd": 51.06,
+      "mdd_60d": 14.25,
+      "beta_down": -0.69,
+      "curr_dd": 10.66,
+      "sharpe": 2.8,
+      "sortino": 3.14,
+      "hurst": 0.551,
+      "robustness": 0.467,
+      "leader_ratio_pct": 38.0,
+      "leader_usd": 71154.0,
+      "sgra_score": 0.5486,
+      "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn -0.69 · 60dMDD 14.2%)",
+      "is_dip": false
+>>>>>>> 5e9a3a49599c40ae33dde06796e697c7398f2147
     },
     {
       "role": "🛡️ CORE (우량·지지선 가중)",
       "name": "22Cap",
       "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+<<<<<<< HEAD
       "allocation_pct": 16.67,
       "allocated_usd": 16666.67,
       "apr_30d": 22.9,
@@ -91,6 +148,46 @@
       "leader_usd": 150774.63,
       "sgra_score": 0.492,
       "action_guide": "🎯 검증된 지지선 근접 가중 매수 (현재DD 6.5% / MaxMDD 6.5%)",
+=======
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": 24.9,
+      "ret_14d_pct": 0.82,
+      "mdd": 21.44,
+      "mdd_60d": 1.35,
+      "beta_down": 0.03,
+      "curr_dd": 0.17,
+      "sharpe": 3.75,
+      "sortino": 7.76,
+      "hurst": 0.728,
+      "robustness": 0.74,
+      "leader_ratio_pct": 40.5,
+      "leader_usd": 105578.0,
+      "sgra_score": 0.5412,
+      "action_guide": "🛡️ ±10% HWM 보존 복리 유지 (BetaDn +0.03 · 60dMDD 1.4%)",
+      "is_dip": false
+    },
+    {
+      "role": "🛡️ ANCHOR (저베타 위기방어)",
+      "name": "Symphony",
+      "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": -41.9,
+      "ret_14d_pct": -0.0,
+      "mdd": 13.89,
+      "mdd_60d": 4.09,
+      "beta_down": -0.12,
+      "curr_dd": 13.83,
+      "sharpe": 2.86,
+      "sortino": 0.29,
+      "hurst": 0.314,
+      "robustness": 0.396,
+      "leader_ratio_pct": 64.3,
+      "leader_usd": 167450.0,
+      "sgra_score": 0.5215,
+      "action_guide": "🎯 60d 저점 지지선 매집 구간 (60d위치 9% · BetaDn -0.12)",
+>>>>>>> 5e9a3a49599c40ae33dde06796e697c7398f2147
       "is_dip": true
     },
     {
@@ -136,6 +233,7 @@
   ],
   "dip_buying_alerts": [
     {
+<<<<<<< HEAD
       "role": "🛡️ CORE (우량·지지선 가중)",
       "name": "Loop Fund",
       "address": "0xfeab64de8cdf9dcebc0f49812499e396273efc06",
@@ -193,6 +291,27 @@
       "leader_usd": 150774.63,
       "sgra_score": 0.492,
       "action_guide": "🎯 검증된 지지선 근접 가중 매수 (현재DD 6.5% / MaxMDD 6.5%)",
+=======
+      "role": "🛡️ ANCHOR (저베타 위기방어)",
+      "name": "Symphony",
+      "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+      "allocation_pct": 25.0,
+      "allocated_usd": 25000.0,
+      "apr_30d": -41.9,
+      "ret_14d_pct": -0.0,
+      "mdd": 13.89,
+      "mdd_60d": 4.09,
+      "beta_down": -0.12,
+      "curr_dd": 13.83,
+      "sharpe": 2.86,
+      "sortino": 0.29,
+      "hurst": 0.314,
+      "robustness": 0.396,
+      "leader_ratio_pct": 64.3,
+      "leader_usd": 167450.0,
+      "sgra_score": 0.5215,
+      "action_guide": "🎯 60d 저점 지지선 매집 구간 (60d위치 9% · BetaDn -0.12)",
+>>>>>>> 5e9a3a49599c40ae33dde06796e697c7398f2147
       "is_dip": true
     }
   ]
