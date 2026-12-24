@@ -1,71 +1,5 @@
 [
   {
-    "timestamp": "2026-12-14 23:39:58",
-    "topic_id": "TOPIC_CALMAR_OMEGA_BARBELL",
-    "topic_title": "Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진",
-    "reference_source": "GitHub: skfolio / Shadwick & Keating (2002)",
-    "mathematical_formula": "\\Omega(L) = \\frac{\\int_L^\\infty (1-F(x))dx}{\\int_{-\\infty}^L F(x)dx}",
-    "hypothesis": "MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.",
-    "validation_dataset": "259 days (2026-02-27 ~ 2026-12-14)",
-    "top_discovered_vaults": [
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 20,
-        "hurst": 0.619,
-        "sortino": 17.79,
-        "kelly_f": 21.3,
-        "apr_30d": 723.37,
-        "mdd": 0.74,
-        "sharpe": 2.92,
-        "leader_usd": 5452.85
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 46,
-        "hurst": 0.56,
-        "sortino": 10.94,
-        "kelly_f": 21.6,
-        "apr_30d": 520.69,
-        "mdd": 9.04,
-        "sharpe": 3.26,
-        "leader_usd": 35246.2
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 236,
-        "hurst": 0.569,
-        "sortino": 8.73,
-        "kelly_f": 23.4,
-        "apr_30d": 303.75,
-        "mdd": 3.69,
-        "sharpe": 3.73,
-        "leader_usd": 1998.02
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 237,
-        "hurst": 0.856,
-        "sortino": 10.77,
-        "kelly_f": 15.1,
-        "apr_30d": 193.51,
-        "mdd": 12.16,
-        "sharpe": 3.73,
-        "leader_usd": 427256.2
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-15 03:41:53",
     "topic_id": "TOPIC_KALMAN_DYNAMIC_BETA",
     "topic_title": "칼만 필터(Kalman Filter) 기반 볼트 리더의 시장 베타 추종도 실시간 필터링",
@@ -3278,6 +3212,74 @@
     "reference_source": "GitHub: pykalman / R.E. Kalman (1960)",
     "mathematical_formula": "y_t = \\alpha_t + \\beta_t x_t + \\epsilon_t, \\quad \\beta_t = \\beta_{t-1} + \\eta_t",
     "hypothesis": "비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.",
+    "validation_dataset": "268 days (2026-02-27 ~ 2026-12-24)",
+    "top_discovered_vaults": [
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 17,
+        "hurst": 0.625,
+        "sortino": 19.86,
+        "kelly_f": 23.8,
+        "apr_30d": 702.02,
+        "mdd": 0.73,
+        "sharpe": 2.91,
+        "leader_usd": 5462.82
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 47,
+        "hurst": 0.586,
+        "sortino": 10.87,
+        "kelly_f": 23.1,
+        "apr_30d": 476.73,
+        "mdd": 6.98,
+        "sharpe": 3.37,
+        "leader_usd": 35292.73
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 233,
+        "hurst": 0.776,
+        "sortino": 7.48,
+        "kelly_f": 21.2,
+        "apr_30d": 224.65,
+        "mdd": 3.69,
+        "sharpe": 3.74,
+        "leader_usd": 2037.79
+      },
+      {
+        "name": "Hype $1 Club",
+        "address": "0x7833b1d61c016fefaa52a1da509b6daa2fbfd71b",
+        "data_days": 229,
+        "hurst": 0.891,
+        "sortino": 3.9,
+        "kelly_f": 0.8,
+        "apr_30d": 298.23,
+        "mdd": 27.98,
+        "sharpe": 4.52,
+        "leader_usd": 2239.78
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-24 15:39:30",
+    "topic_id": "TOPIC_ALPHA_DECAY_HALF_LIFE",
+    "topic_title": "알파 감쇄 반감기(Alpha Decay Half-Life) 모델을 통한 선제적 익절/손절 타이밍",
+    "reference_source": "GitHub: QuantConnect / Z. Kakushadze & J.A. Serur (2018)",
+    "mathematical_formula": "t_{1/2} = \\frac{\\ln(2)}{\\lambda}",
+    "hypothesis": "TVL 급증으로 인한 슬리피지 증가 및 전략 복제로 발생하는 알파 감쇄 곡선을 지수 감쇄 모델($A(t) = A_0 e^{-\\lambda t}$)로 추적하여 최적의 이탈 시점을 산출함.",
     "validation_dataset": "268 days (2026-02-27 ~ 2026-12-24)",
     "top_discovered_vaults": [
       {
