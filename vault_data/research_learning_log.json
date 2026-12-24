@@ -1,71 +1,5 @@
 [
   {
-    "timestamp": "2026-12-15 11:39:53",
-    "topic_id": "TOPIC_HRP_HIERARCHICAL",
-    "topic_title": "계층적 위험 패리티(Hierarchical Risk Parity, HRP) 머신러닝 군집화 자산 배분",
-    "reference_source": "GitHub: Riskfolio-Lib / Marcos Lopez de Prado (2016)",
-    "mathematical_formula": "w_i = w_i \\times \\frac{V_i^{-1}}{\\sum V_j^{-1}}",
-    "hypothesis": "전통적 공분산 역행렬의 수치적 불안정성을 극복하기 위해, 머신러닝 트리 군집화(Dendrogram)를 통해 상호 상관관계가 낮은 볼트들로 포트폴리오의 분산 효과를 극대화함.",
-    "validation_dataset": "260 days (2026-02-27 ~ 2026-12-15)",
-    "top_discovered_vaults": [
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 21,
-        "hurst": 0.585,
-        "sortino": 17.32,
-        "kelly_f": 21.8,
-        "apr_30d": 718.74,
-        "mdd": 0.74,
-        "sharpe": 2.92,
-        "leader_usd": 5453.09
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 46,
-        "hurst": 0.56,
-        "sortino": 10.94,
-        "kelly_f": 21.6,
-        "apr_30d": 517.97,
-        "mdd": 9.04,
-        "sharpe": 3.26,
-        "leader_usd": 35245.93
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 237,
-        "hurst": 0.645,
-        "sortino": 8.66,
-        "kelly_f": 22.3,
-        "apr_30d": 288.73,
-        "mdd": 3.69,
-        "sharpe": 3.72,
-        "leader_usd": 1993.81
-      },
-      {
-        "name": "+convexity",
-        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
-        "data_days": 238,
-        "hurst": 0.818,
-        "sortino": 10.76,
-        "kelly_f": 15.1,
-        "apr_30d": 174.85,
-        "mdd": 12.16,
-        "sharpe": 3.71,
-        "leader_usd": 427419.32
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-15 15:39:49",
     "topic_id": "TOPIC_GARCH_VOLATILITY",
     "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
@@ -3333,6 +3267,74 @@
         "mdd": 27.98,
         "sharpe": 4.52,
         "leader_usd": 2239.78
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-25 03:41:41",
+    "topic_id": "TOPIC_HURST_EXPONENT",
+    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
+    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
+    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
+    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
+    "validation_dataset": "269 days (2026-02-27 ~ 2026-12-25)",
+    "top_discovered_vaults": [
+      {
+        "name": "Helios Alpha V2",
+        "address": "0x40687f12207d1b46b633f9921c18a229fbb77d23",
+        "data_days": 15,
+        "hurst": 0.867,
+        "sortino": -6.58,
+        "kelly_f": 0.0,
+        "apr_30d": 16.35,
+        "mdd": 13.23,
+        "sharpe": -2.13,
+        "leader_usd": 5101.26
+      },
+      {
+        "name": "Quantitative Market Neutral Strategy",
+        "address": "0x14ecb3f4932522b8d508fa6e237e2746a4999feb",
+        "data_days": 206,
+        "hurst": 0.847,
+        "sortino": 2.7,
+        "kelly_f": 11.3,
+        "apr_30d": 34.45,
+        "mdd": 32.05,
+        "sharpe": 3.27,
+        "leader_usd": 98347.02
+      },
+      {
+        "name": "Mad Scientists",
+        "address": "0x565b1c32936bdaa526947178acc95c5b08cfacc4",
+        "data_days": 234,
+        "hurst": 0.836,
+        "sortino": 1.38,
+        "kelly_f": 0.0,
+        "apr_30d": 91.68,
+        "mdd": 22.78,
+        "sharpe": 2.91,
+        "leader_usd": 11524.89
+      },
+      {
+        "name": "Hype $1 Club",
+        "address": "0x7833b1d61c016fefaa52a1da509b6daa2fbfd71b",
+        "data_days": 230,
+        "hurst": 0.815,
+        "sortino": 3.92,
+        "kelly_f": 1.6,
+        "apr_30d": 236.97,
+        "mdd": 27.98,
+        "sharpe": 4.48,
+        "leader_usd": 2253.64
       }
     ],
     "live_alpha_alerts_count": 3,
