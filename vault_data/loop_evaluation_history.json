@@ -48,5 +48,55 @@
         "actual_24h_return_pct": -0.2775
       }
     ]
+  },
+  {
+    "evaluated_date": "2026-12-25",
+    "referenced_date": "2026-12-23",
+    "portfolio_24h_profit_usd": 2219.69,
+    "portfolio_24h_return_pct": 2.2197,
+    "evaluated_holdings": [
+      {
+        "vault_name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "allocated_usd": 11504.35,
+        "actual_24h_gain_usd": 2.25,
+        "actual_24h_return_pct": 0.0196
+      },
+      {
+        "vault_name": "Symphony",
+        "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+        "allocated_usd": 25000.0,
+        "actual_24h_gain_usd": -15.38,
+        "actual_24h_return_pct": -0.0615
+      },
+      {
+        "vault_name": "-VectorZero-",
+        "address": "0x241ba250828c6a1289330aeec301e7bdcef31a43",
+        "allocated_usd": 9060.43,
+        "actual_24h_gain_usd": 0.0,
+        "actual_24h_return_pct": 0.0
+      },
+      {
+        "vault_name": "reverse mid curver",
+        "address": "0x797327122c5ed1b1530e452b7f8723ba834b4c6a",
+        "allocated_usd": 14167.81,
+        "actual_24h_gain_usd": 65.74,
+        "actual_24h_return_pct": 0.464
+      },
+      {
+        "vault_name": "Edge & Hedge",
+        "address": "0x060d01aa996003b3731a992462d7f0ba68bf3b04",
+        "allocated_usd": 20559.99,
+        "actual_24h_gain_usd": -99.68,
+        "actual_24h_return_pct": -0.4848
+      },
+      {
+        "vault_name": "GeorgV Copytrading",
+        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+        "allocated_usd": 19707.42,
+        "actual_24h_gain_usd": 2266.76,
+        "actual_24h_return_pct": 11.5021
+      }
+    ]
   }
 ]
