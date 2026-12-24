@@ -4,7 +4,7 @@
 
 ---
 
-## 📅 연구 기록: 2026-12-24 07:39:26
+## 📅 연구 기록: 2026-12-24 11:39:33
 ### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
 * **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
 * **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
@@ -13,9 +13,9 @@
 
 #### 🧪 실증 발견 및 온체인 볼트 분석 결과:
   - **Helios Alpha V2**: Hurst `0.867` | Sortino `-6.58` | Kelly `0.0%` | 30일 APR `17.21%` | Sharpe `-2.27`
-  - **22Cap**: Hurst `0.795` | Sortino `7.92` | Kelly `9.2%` | 30일 APR `27.49%` | Sharpe `3.76`
-  - **L/S Momentum Strategy**: Hurst `0.756` | Sortino `1.65` | Kelly `7.5%` | 30일 APR `4.29%` | Sharpe `2.12`
-  - **Passivbot Canon**: Hurst `0.748` | Sortino `9.78` | Kelly `19.1%` | 30일 APR `91.15%` | Sharpe `6.78`
+  - **22Cap**: Hurst `0.832` | Sortino `7.97` | Kelly `9.4%` | 30일 APR `27.49%` | Sharpe `3.76`
+  - **L/S Momentum Strategy**: Hurst `0.756` | Sortino `1.66` | Kelly `7.5%` | 30일 APR `4.29%` | Sharpe `2.12`
+  - **Passivbot Canon**: Hurst `0.747` | Sortino `9.78` | Kelly `19.1%` | 30일 APR `91.15%` | Sharpe `6.78`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
