@@ -1,71 +1,5 @@
 [
   {
-    "timestamp": "2026-12-16 03:42:01",
-    "topic_id": "TOPIC_FRACTIONAL_KELLY",
-    "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
-    "reference_source": "GitHub: KellyPortfolio / J.L. Kelly (1956)",
-    "mathematical_formula": "f^* = \\gamma \\times \\frac{p(b+1) - 1}{b} \\quad (\\gamma = 0.30)",
-    "hypothesis": "각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.",
-    "validation_dataset": "261 days (2026-02-27 ~ 2026-12-16)",
-    "top_discovered_vaults": [
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 51,
-        "hurst": 0.569,
-        "sortino": 11.12,
-        "kelly_f": 26.6,
-        "apr_30d": 719.39,
-        "mdd": 0.73,
-        "sharpe": 2.92,
-        "leader_usd": 5454.87
-      },
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 47,
-        "hurst": 0.572,
-        "sortino": 10.83,
-        "kelly_f": 21.6,
-        "apr_30d": 534.26,
-        "mdd": 9.04,
-        "sharpe": 3.23,
-        "leader_usd": 35256.28
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 226,
-        "hurst": 0.568,
-        "sortino": 7.24,
-        "kelly_f": 20.1,
-        "apr_30d": 317.06,
-        "mdd": 3.69,
-        "sharpe": 3.73,
-        "leader_usd": 1979.54
-      },
-      {
-        "name": "FuturAI Labs - High Sharpe, Medium Volat",
-        "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
-        "data_days": 188,
-        "hurst": 0.634,
-        "sortino": 6.76,
-        "kelly_f": 20.1,
-        "apr_30d": 70.42,
-        "mdd": 5.52,
-        "sharpe": 3.08,
-        "leader_usd": 14758.62
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-16 07:39:43",
     "topic_id": "TOPIC_CALMAR_OMEGA_BARBELL",
     "topic_title": "Calmar Ratio & Omega Ratio 결합형 바벨 알파 엔진",
@@ -3292,6 +3226,74 @@
     "reference_source": "GitHub: skfolio / Shadwick & Keating (2002)",
     "mathematical_formula": "\\Omega(L) = \\frac{\\int_L^\\infty (1-F(x))dx}{\\int_{-\\infty}^L F(x)dx}",
     "hypothesis": "MDD 대비 수익률(Calmar)로 초안정 Core 60%를 고정하고, 수익-손실 확률 분포 비율(Omega)로 Satellite 40%의 단기 폭발력을 결합하여 샤프 지수를 2배 이상 견인함.",
+    "validation_dataset": "269 days (2026-02-27 ~ 2026-12-25)",
+    "top_discovered_vaults": [
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 18,
+        "hurst": 0.659,
+        "sortino": 19.23,
+        "kelly_f": 22.2,
+        "apr_30d": 707.47,
+        "mdd": 0.73,
+        "sharpe": 2.88,
+        "leader_usd": 5462.55
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 48,
+        "hurst": 0.488,
+        "sortino": 10.76,
+        "kelly_f": 23.1,
+        "apr_30d": 476.88,
+        "mdd": 6.98,
+        "sharpe": 3.33,
+        "leader_usd": 35287.66
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 234,
+        "hurst": 0.77,
+        "sortino": 7.48,
+        "kelly_f": 22.3,
+        "apr_30d": 223.51,
+        "mdd": 3.69,
+        "sharpe": 3.74,
+        "leader_usd": 2039.42
+      },
+      {
+        "name": "Hype $1 Club",
+        "address": "0x7833b1d61c016fefaa52a1da509b6daa2fbfd71b",
+        "data_days": 230,
+        "hurst": 0.815,
+        "sortino": 3.92,
+        "kelly_f": 1.6,
+        "apr_30d": 236.97,
+        "mdd": 27.98,
+        "sharpe": 4.48,
+        "leader_usd": 2253.64
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-25 19:39:25",
+    "topic_id": "TOPIC_KALMAN_DYNAMIC_BETA",
+    "topic_title": "칼만 필터(Kalman Filter) 기반 볼트 리더의 시장 베타 추종도 실시간 필터링",
+    "reference_source": "GitHub: pykalman / R.E. Kalman (1960)",
+    "mathematical_formula": "y_t = \\alpha_t + \\beta_t x_t + \\epsilon_t, \\quad \\beta_t = \\beta_{t-1} + \\eta_t",
+    "hypothesis": "비트코인(BTC) 가격 변동에 수동적으로 끌려가는 '가짜 알파' 볼트를 제거하고, 시장과 무관하게 독립적 수익을 창출하는 '순수 알파(Pure Alpha)' 리더 볼트를 필터링함.",
     "validation_dataset": "269 days (2026-02-27 ~ 2026-12-25)",
     "top_discovered_vaults": [
       {
