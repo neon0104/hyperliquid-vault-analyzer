@@ -1,6 +1,6 @@
 [
   {
-    "timestamp": "2026-12-25 07:39:28",
+    "timestamp": "2026-12-25 11:39:34",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
     "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
@@ -21,24 +21,12 @@
         "leader_usd": 5068.15
       },
       {
-        "name": "22Cap",
-        "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
-        "data_days": 230,
-        "hurst": 0.783,
-        "sortino": 7.9,
-        "kelly_f": 9.2,
-        "apr_30d": 27.49,
-        "mdd": 21.44,
-        "sharpe": 3.76,
-        "leader_usd": 105056.93
-      },
-      {
         "name": "Marvin",
         "address": "0x872944d65f6a12bdd147f122d1744ca165377bef",
         "data_days": 212,
-        "hurst": 0.772,
-        "sortino": 3.45,
-        "kelly_f": 4.2,
+        "hurst": 0.788,
+        "sortino": 3.54,
+        "kelly_f": 4.6,
         "apr_30d": 7.83,
         "mdd": 10.77,
         "sharpe": 2.88,
@@ -55,6 +43,18 @@
         "mdd": 29.74,
         "sharpe": 2.12,
         "leader_usd": 12616.63
+      },
+      {
+        "name": "Passivbot Canon",
+        "address": "0x490af7d4a048a81db0f677517ed6373565b42349",
+        "data_days": 228,
+        "hurst": 0.75,
+        "sortino": 9.79,
+        "kelly_f": 19.1,
+        "apr_30d": 91.15,
+        "mdd": 8.62,
+        "sharpe": 6.78,
+        "leader_usd": 2368.99
       }
     ],
     "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
