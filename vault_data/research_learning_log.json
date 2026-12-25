@@ -1,6 +1,6 @@
 [
   {
-    "timestamp": "2026-12-25 11:39:34",
+    "timestamp": "2026-12-25 15:39:33",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
     "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
@@ -24,9 +24,9 @@
         "name": "Marvin",
         "address": "0x872944d65f6a12bdd147f122d1744ca165377bef",
         "data_days": 212,
-        "hurst": 0.788,
-        "sortino": 3.54,
-        "kelly_f": 4.6,
+        "hurst": 0.811,
+        "sortino": 3.66,
+        "kelly_f": 5.1,
         "apr_30d": 7.83,
         "mdd": 10.77,
         "sharpe": 2.88,
