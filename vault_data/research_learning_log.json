@@ -1,71 +1,5 @@
 [
   {
-    "timestamp": "2026-12-15 19:39:52",
-    "topic_id": "TOPIC_HURST_EXPONENT",
-    "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
-    "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
-    "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
-    "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
-    "validation_dataset": "260 days (2026-02-27 ~ 2026-12-15)",
-    "top_discovered_vaults": [
-      {
-        "name": "-VectorZero-",
-        "address": "0x241ba250828c6a1289330aeec301e7bdcef31a43",
-        "data_days": 237,
-        "hurst": 0.9,
-        "sortino": -0.95,
-        "kelly_f": 0.0,
-        "apr_30d": 2.2,
-        "mdd": 30.55,
-        "sharpe": 4.67,
-        "leader_usd": 30192.93
-      },
-      {
-        "name": "Marvin",
-        "address": "0x872944d65f6a12bdd147f122d1744ca165377bef",
-        "data_days": 222,
-        "hurst": 0.9,
-        "sortino": 2.69,
-        "kelly_f": 4.2,
-        "apr_30d": 56.67,
-        "mdd": 10.77,
-        "sharpe": 2.95,
-        "leader_usd": 13092.61
-      },
-      {
-        "name": "GeorgV Copytrading",
-        "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
-        "data_days": 163,
-        "hurst": 0.88,
-        "sortino": 1.34,
-        "kelly_f": 0.6,
-        "apr_30d": 189.79,
-        "mdd": 26.29,
-        "sharpe": 4.25,
-        "leader_usd": 46793.93
-      },
-      {
-        "name": "Nova Quant",
-        "address": "0xf08eddeb41bf6f1fd1139b49a2d40e05df10aa34",
-        "data_days": 169,
-        "hurst": 0.864,
-        "sortino": 0.28,
-        "kelly_f": 4.8,
-        "apr_30d": 67.87,
-        "mdd": 13.92,
-        "sharpe": 1.02,
-        "leader_usd": 7853.93
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-15 23:39:56",
     "topic_id": "TOPIC_DOWN_RISK_SORTINO",
     "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
@@ -3325,6 +3259,74 @@
         "mdd": 12.16,
         "sharpe": 3.65,
         "leader_usd": 424804.73
+      },
+      {
+        "name": "Passivbot Canon",
+        "address": "0x490af7d4a048a81db0f677517ed6373565b42349",
+        "data_days": 235,
+        "hurst": 0.665,
+        "sortino": 9.61,
+        "kelly_f": 17.7,
+        "apr_30d": 59.15,
+        "mdd": 8.62,
+        "sharpe": 6.82,
+        "leader_usd": 2384.61
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-25 11:39:25",
+    "topic_id": "TOPIC_FRACTIONAL_KELLY",
+    "topic_title": "0.25x ~ 0.33x Fractional Kelly 기준 포지션 사이징",
+    "reference_source": "GitHub: KellyPortfolio / J.L. Kelly (1956)",
+    "mathematical_formula": "f^* = \\gamma \\times \\frac{p(b+1) - 1}{b} \\quad (\\gamma = 0.30)",
+    "hypothesis": "각 볼트의 최근 30일 승률(p)과 손익비(b)를 실시간 추정하여, 전체 자산의 파산 확률을 0%로 유지하면서 장기 복리 성장률을 극대화하는 수학적 최적 비중을 도출함.",
+    "validation_dataset": "269 days (2026-02-27 ~ 2026-12-25)",
+    "top_discovered_vaults": [
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 48,
+        "hurst": 0.488,
+        "sortino": 10.76,
+        "kelly_f": 23.1,
+        "apr_30d": 476.88,
+        "mdd": 6.98,
+        "sharpe": 3.33,
+        "leader_usd": 35287.66
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "data_days": 234,
+        "hurst": 0.77,
+        "sortino": 7.48,
+        "kelly_f": 22.3,
+        "apr_30d": 223.51,
+        "mdd": 3.69,
+        "sharpe": 3.74,
+        "leader_usd": 2039.42
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 18,
+        "hurst": 0.659,
+        "sortino": 19.23,
+        "kelly_f": 22.2,
+        "apr_30d": 707.47,
+        "mdd": 0.73,
+        "sharpe": 2.88,
+        "leader_usd": 5462.55
       },
       {
         "name": "Passivbot Canon",
