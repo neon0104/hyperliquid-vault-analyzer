@@ -1,60 +1,60 @@
 [
   {
-    "timestamp": "2026-12-26 03:42:20",
+    "timestamp": "2026-12-26 07:39:27",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
     "reference_source": "GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)",
     "mathematical_formula": "H = \\lim_{\\tau \\to \\infty} \\frac{\\log(R/S)}{\\log(\\tau)}",
     "hypothesis": "볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.",
-    "validation_dataset": "268 days (2026-02-27 ~ 2026-12-26)",
+    "validation_dataset": "267 days (2026-02-27 ~ 2026-12-23)",
     "top_discovered_vaults": [
       {
-        "name": "V4 Alpha Quantum",
-        "address": "0x4b00ddfdfdaf6295b6d809a5c5d035859e29bb46",
-        "data_days": 94,
-        "hurst": 0.888,
-        "sortino": 9.93,
-        "kelly_f": 15.3,
-        "apr_30d": 102.39,
-        "mdd": 3.77,
-        "sharpe": 11.21,
-        "leader_usd": 9814.23
-      },
-      {
-        "name": "HyperBotPro",
-        "address": "0x12e358f38741c07c1e04a8102a3170d40a600f05",
-        "data_days": 55,
-        "hurst": 0.822,
-        "sortino": 1.66,
+        "name": "Helios Alpha V2",
+        "address": "0x40687f12207d1b46b633f9921c18a229fbb77d23",
+        "data_days": 15,
+        "hurst": 0.867,
+        "sortino": -6.58,
         "kelly_f": 0.0,
-        "apr_30d": 1.5,
-        "mdd": 14.42,
-        "sharpe": 6.53,
-        "leader_usd": 3835.37
+        "apr_30d": 17.21,
+        "mdd": 13.5,
+        "sharpe": -2.27,
+        "leader_usd": 5068.15
       },
       {
         "name": "Marvin",
         "address": "0x872944d65f6a12bdd147f122d1744ca165377bef",
         "data_days": 212,
-        "hurst": 0.82,
-        "sortino": 3.87,
+        "hurst": 0.823,
+        "sortino": 3.85,
         "kelly_f": 5.8,
-        "apr_30d": 82.53,
-        "mdd": 33.74,
-        "sharpe": 5.87,
-        "leader_usd": 14314.26
+        "apr_30d": 7.83,
+        "mdd": 10.77,
+        "sharpe": 2.88,
+        "leader_usd": 13102.99
       },
       {
-        "name": "[ Systemic Strategies ] ♾️ HyperGrowth ♾",
-        "address": "0xd6e56265890b76413d1d527eb9b75e334c0c5b42",
+        "name": "L/S Momentum Strategy",
+        "address": "0x394c57ac43a9cbd5fffce1c7e681c650154a2b0b",
+        "data_days": 230,
+        "hurst": 0.754,
+        "sortino": 1.63,
+        "kelly_f": 7.3,
+        "apr_30d": 4.29,
+        "mdd": 29.74,
+        "sharpe": 2.12,
+        "leader_usd": 12616.63
+      },
+      {
+        "name": "Passivbot Canon",
+        "address": "0x490af7d4a048a81db0f677517ed6373565b42349",
         "data_days": 228,
-        "hurst": 0.784,
-        "sortino": 6.97,
-        "kelly_f": 12.3,
-        "apr_30d": 208.71,
-        "mdd": 16.4,
-        "sharpe": 7.96,
-        "leader_usd": 939437.67
+        "hurst": 0.751,
+        "sortino": 9.79,
+        "kelly_f": 19.1,
+        "apr_30d": 91.15,
+        "mdd": 8.62,
+        "sharpe": 6.78,
+        "leader_usd": 2368.99
       }
     ],
     "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"

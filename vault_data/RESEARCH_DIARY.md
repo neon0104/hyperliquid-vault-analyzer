@@ -4,18 +4,18 @@
 
 ---
 
-## 📅 연구 기록: 2026-12-26 03:42:20
+## 📅 연구 기록: 2026-12-26 07:39:27
 ### 🔬 주제: **허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별**
 * **레퍼런스 출처**: `GitHub: pyquant / Benoit Mandelbrot (Fractal Market Hypothesis)`
 * **수학적 모델**: $H = \lim_{\tau \to \infty} \frac{\log(R/S)}{\log(\tau)}$
 * **핵심 가설**: 볼트의 PnL 시계열에서 H > 0.5(지속적 추세) 볼트는 모멘텀 가속 전략에 배분하고, H < 0.5(평균회귀) 볼트는 딥바잉(Dip-Buyer) 전략에 배분하여 알파를 극대화함.
-* **검증 데이터**: `268 days (2026-02-27 ~ 2026-12-26)`
+* **검증 데이터**: `267 days (2026-02-27 ~ 2026-12-23)`
 
 #### 🧪 실증 발견 및 온체인 볼트 분석 결과:
-  - **V4 Alpha Quantum**: Hurst `0.888` | Sortino `9.93` | Kelly `15.3%` | 30일 APR `102.39%` | Sharpe `11.21`
-  - **HyperBotPro**: Hurst `0.822` | Sortino `1.66` | Kelly `0.0%` | 30일 APR `1.5%` | Sharpe `6.53`
-  - **Marvin**: Hurst `0.82` | Sortino `3.87` | Kelly `5.8%` | 30일 APR `82.53%` | Sharpe `5.87`
-  - **[ Systemic Strategies ] ♾️ HyperGrowth ♾**: Hurst `0.784` | Sortino `6.97` | Kelly `12.3%` | 30일 APR `208.71%` | Sharpe `7.96`
+  - **Helios Alpha V2**: Hurst `0.867` | Sortino `-6.58` | Kelly `0.0%` | 30일 APR `17.21%` | Sharpe `-2.27`
+  - **Marvin**: Hurst `0.823` | Sortino `3.85` | Kelly `5.8%` | 30일 APR `7.83%` | Sharpe `2.88`
+  - **L/S Momentum Strategy**: Hurst `0.754` | Sortino `1.63` | Kelly `7.3%` | 30일 APR `4.29%` | Sharpe `2.12`
+  - **Passivbot Canon**: Hurst `0.751` | Sortino `9.79` | Kelly `19.1%` | 30일 APR `91.15%` | Sharpe `6.78`
 
 **💡 최종 판정**: **✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)**
 
