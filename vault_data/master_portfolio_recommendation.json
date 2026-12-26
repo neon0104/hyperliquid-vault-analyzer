@@ -1,10 +1,14 @@
 {
   "analysis_date": "2026-12-26",
 <<<<<<< HEAD
+<<<<<<< HEAD
   "updated_at": "2026-12-26T03:42:21.770898",
 =======
   "updated_at": "2026-12-26T03:41:43.431638",
 >>>>>>> 0fffa3fd62267d0d051e506e58b62b219db56762
+=======
+  "updated_at": "2026-12-26T07:39:28.261208",
+>>>>>>> 955b07dda8a0f15526a3dc8ff77fc338fed2d706
   "total_capital": 100000.0,
   "regime": "BEAR",
   "cash_reserve_pct": 0.0,
