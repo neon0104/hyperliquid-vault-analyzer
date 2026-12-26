@@ -1,71 +1,5 @@
 [
   {
-    "timestamp": "2026-12-16 23:39:51",
-    "topic_id": "TOPIC_GARCH_VOLATILITY",
-    "topic_title": "GARCH(1,1) 조건부 이분산성 모델을 이용한 볼트 변동성 스퀴즈 감지",
-    "reference_source": "GitHub: arch / Tim Bollerslev (1986)",
-    "mathematical_formula": "\\sigma_t^2 = \\omega + \\alpha \\epsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2",
-    "hypothesis": "볼트의 단기 변동성 클러스터링(Volatility Clustering)을 사전에 예측하여, 변동성 폭발 직전의 눌림목 볼트를 선취매하고 급격한 변동성 확장 시 비중을 자동 축소함.",
-    "validation_dataset": "261 days (2026-02-27 ~ 2026-12-16)",
-    "top_discovered_vaults": [
-      {
-        "name": "OpenClaw",
-        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
-        "data_days": 47,
-        "hurst": 0.572,
-        "sortino": 10.83,
-        "kelly_f": 21.6,
-        "apr_30d": 534.26,
-        "mdd": 9.04,
-        "sharpe": 3.23,
-        "leader_usd": 35256.28
-      },
-      {
-        "name": "Bunny",
-        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
-        "data_days": 51,
-        "hurst": 0.569,
-        "sortino": 11.12,
-        "kelly_f": 26.6,
-        "apr_30d": 719.39,
-        "mdd": 0.73,
-        "sharpe": 2.92,
-        "leader_usd": 5454.87
-      },
-      {
-        "name": "BitRocket",
-        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
-        "data_days": 226,
-        "hurst": 0.568,
-        "sortino": 7.24,
-        "kelly_f": 20.1,
-        "apr_30d": 317.06,
-        "mdd": 3.69,
-        "sharpe": 3.73,
-        "leader_usd": 1979.54
-      },
-      {
-        "name": "Dragon X1",
-        "address": "0x32f739e8acf185ca4b117070babbf66c14c8238f",
-        "data_days": 181,
-        "hurst": 0.68,
-        "sortino": 4.65,
-        "kelly_f": 13.8,
-        "apr_30d": 207.57,
-        "mdd": 22.6,
-        "sharpe": 3.09,
-        "leader_usd": 15988.67
-      }
-    ],
-    "live_alpha_alerts_count": 0,
-    "live_rising_stars": [
-      "Cold Process",
-      "+convexity",
-      "Passivbot Canon"
-    ],
-    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
-  },
-  {
     "timestamp": "2026-12-17 03:42:00",
     "topic_id": "TOPIC_HURST_EXPONENT",
     "topic_title": "허스트 지수(Hurst Exponent) 기반 추세 vs 평균회귀 볼트 자동 판별",
@@ -3351,6 +3285,74 @@
         "mdd": 22.78,
         "sharpe": 2.96,
         "leader_usd": 11427.11
+      }
+    ],
+    "live_alpha_alerts_count": 3,
+    "live_rising_stars": [
+      "Cold Process",
+      "+convexity",
+      "Passivbot Canon",
+      "FuturAI Labs - High Sharpe, Medium Volat",
+      "Edge & Hedge"
+    ],
+    "decision": "✅ 모델 알고리즘 반영 (Adopted into Dynamic Alpha Engine)"
+  },
+  {
+    "timestamp": "2026-12-26 15:39:30",
+    "topic_id": "TOPIC_DOWN_RISK_SORTINO",
+    "topic_title": "하방 편차(Downside Deviation) 기반 Sortino Ratio 최적화",
+    "reference_source": "GitHub: Riskfolio-Lib / Frank Sortino (1994)",
+    "mathematical_formula": "Sortino = \\frac{R_p - R_f}{\\sqrt{\\frac{1}{N}\\sum_{t=1}^N \\min(0, R_t - MAR)^2}}",
+    "hypothesis": "상승 변동성은 수익 기회이므로 페널티를 주지 않고, 오직 '손실 변동성'만을 측정하는 Sortino Ratio로 볼트 위험도를 재평가하여 불필요한 저수익 배분을 제거함.",
+    "validation_dataset": "270 days (2026-02-27 ~ 2026-12-26)",
+    "top_discovered_vaults": [
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "data_days": 19,
+        "hurst": 0.685,
+        "sortino": 18.66,
+        "kelly_f": 22.7,
+        "apr_30d": 704.62,
+        "mdd": 0.73,
+        "sharpe": 2.94,
+        "leader_usd": 5463.77
+      },
+      {
+        "name": "OpenClaw",
+        "address": "0x103609a881b6777febfc1520cc4922f736b828c2",
+        "data_days": 47,
+        "hurst": 0.63,
+        "sortino": 10.88,
+        "kelly_f": 23.1,
+        "apr_30d": 463.99,
+        "mdd": 6.98,
+        "sharpe": 3.37,
+        "leader_usd": 35305.6
+      },
+      {
+        "name": "+convexity",
+        "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+        "data_days": 236,
+        "hurst": 0.703,
+        "sortino": 10.24,
+        "kelly_f": 14.0,
+        "apr_30d": 99.1,
+        "mdd": 12.16,
+        "sharpe": 3.67,
+        "leader_usd": 425618.47
+      },
+      {
+        "name": "Passivbot Canon",
+        "address": "0x490af7d4a048a81db0f677517ed6373565b42349",
+        "data_days": 236,
+        "hurst": 0.694,
+        "sortino": 9.59,
+        "kelly_f": 17.6,
+        "apr_30d": 62.78,
+        "mdd": 8.62,
+        "sharpe": 6.86,
+        "leader_usd": 2384.72
       }
     ],
     "live_alpha_alerts_count": 3,
