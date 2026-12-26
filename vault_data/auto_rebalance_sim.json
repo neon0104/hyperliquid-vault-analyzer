@@ -1,6 +1,6 @@
 {
-  "period": "2026-05-27 to 2026-12-26",
-  "days": 212,
+  "period": "2026-05-27 to 2026-12-27",
+  "days": 213,
   "dates": [
     "2026-05-27",
     "2026-05-28",
@@ -214,20 +214,21 @@
     "2026-12-23",
     "2026-12-24",
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
   ],
   "initial_capital": 100000.0,
-  "final_value": 144664.81,
-  "total_return": 44.66,
-  "cagr": 88.84,
+  "final_value": 145463.4,
+  "total_return": 45.46,
+  "cagr": 90.06,
   "mdd": -5.33,
   "mean_offset_mdd": -7.43,
   "worst_offset_mdd": -11.36,
-  "sharpe": 3.48,
-  "sortino": 6.69,
-  "calmar": 11.96,
-  "win_rate": 54.7,
-  "fees": 7603.01,
+  "sharpe": 3.52,
+  "sortino": 6.77,
+  "calmar": 12.12,
+  "win_rate": 54.9,
+  "fees": 7644.97,
   "positive_offsets": "14/14",
   "ejection_count": 8,
   "rebalance_count": 16,
@@ -446,9 +447,10 @@
       141840.27,
       143895.52,
       144737.79,
-      144664.81
+      144664.81,
+      145463.4
     ],
-    "fees": 7603.01,
+    "fees": 7644.97,
     "rebalance_events": [
       {
         "date": "2026-05-27",
@@ -11726,16 +11728,68 @@
             "return_pct": -0.18
           }
         ]
+      },
+      "2026-12-27": {
+        "total_value": 139685.51,
+        "total_return": 39.69,
+        "cash": 1804.87,
+        "holdings": [
+          {
+            "name": "22Cap",
+            "address": "0xba939edf38c0ae0cc689c98b492e0535f43e4550",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 29786.73,
+            "cost": 29040.12,
+            "profit": 746.61,
+            "return_pct": 2.57
+          },
+          {
+            "name": "GeorgV Copytrading",
+            "address": "0xa1222c3590709cd9bce80ae04c2fd07e89e8ab2a",
+            "type": "CORE_SGRA_V35",
+            "amount": 33376.52,
+            "cost": 30274.74,
+            "profit": 3101.78,
+            "return_pct": 10.25
+          },
+          {
+            "name": "Goon Edging",
+            "address": "0x2431edfcb662e6ff6deab113cc91878a0b53fb0f",
+            "type": "CORE_SGRA_V35",
+            "amount": 32060.27,
+            "cost": 31588.59,
+            "profit": 471.68,
+            "return_pct": 1.49
+          },
+          {
+            "name": "+convexity",
+            "address": "0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 10915.23,
+            "cost": 10969.69,
+            "profit": -54.46,
+            "return_pct": -0.5
+          },
+          {
+            "name": "Symphony",
+            "address": "0x9114a5161f18739ced233190861ea275c8b3a99b",
+            "type": "ANCHOR_LOW_BETA",
+            "amount": 31741.89,
+            "cost": 31760.75,
+            "profit": -18.86,
+            "return_pct": -0.06
+          }
+        ]
       }
     }
   },
   "benchmark": {
     "name": "Equal-Weight Universe Benchmark (TVL >= $10k)",
-    "final_value": 88954.52,
-    "total_return": -11.05,
-    "cagr": -18.25,
+    "final_value": 89099.8,
+    "total_return": -10.9,
+    "cagr": -17.94,
     "mdd": -29.06,
-    "sharpe": -0.63,
+    "sharpe": -0.62,
     "values": [
       100000.0,
       98779.88,
@@ -11949,14 +12003,15 @@
       85982.04,
       87948.44,
       88555.96,
-      88954.52
+      88954.52,
+      89099.8
     ]
   },
   "prediction_inspector": {
-    "accuracy_rate": 54.7,
-    "cumulative_fees_paid": "$7,603.01",
+    "accuracy_rate": 54.9,
+    "cumulative_fees_paid": "$7,644.97",
     "volatility_drag_reduction": "23.7% p.p. MDD 방어 (개별 오프셋 평균 7.43%)",
-    "alpha_over_benchmark": "+55.71% p.p.",
-    "status": "VALIDATED — 무결 패널(212일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +44.66% (CAGR +88.8%, Sharpe 3.48, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.43%)"
+    "alpha_over_benchmark": "+56.36% p.p.",
+    "status": "VALIDATED — 무결 패널(213일, 14개 전 오프셋 14/14 흑자) 10% HWM 수수료·5bps 슬리피지·24h 락업·35% 캡 차감 후 평균 순수익 +45.46% (CAGR +90.1%, Sharpe 3.52, 위상평균 MDD -5.33%, 개별오프셋 평균 MDD -7.43%)"
   }
 }
