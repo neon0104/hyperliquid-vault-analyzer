@@ -41,8 +41,19 @@ if not isinstance(equities, list):
     sys.exit(1)
 
 portfolio = {}
+live_equities = {}
 holdings = []
 total = 0.0
+
+p_floors = {}
+autobot_cfg_path = BASE_DIR / "vault_data" / "autobot_config.json"
+if autobot_cfg_path.exists():
+    try:
+        acfg = json.loads(autobot_cfg_path.read_text(encoding="utf-8"))
+        for fk, fv in (acfg.get("principal_floors_usd") or {}).items():
+            p_floors[str(fk).strip().lower()] = float(fv)
+    except Exception:
+        pass
 
 for item in (equities or []):
     addr = str(item.get("vaultAddress", "")).lower()
@@ -64,6 +75,9 @@ for item in (equities or []):
         allow_dep = True
         principal = round(equity, 2)
 
+    if addr in p_floors and equity < p_floors[addr] - 1.0:
+        principal = round(max(principal, p_floors[addr]), 2)
+
     locked_dt = ""
     if locked:
         try:
@@ -78,6 +92,7 @@ for item in (equities or []):
     print(f"  잠금해제: {locked_dt or '-'}")
 
     portfolio[addr] = principal if principal > 0.01 else round(equity, 2)
+    live_equities[addr] = round(equity, 2)
     holdings.append({
         "vault_address": addr,
         "name": name,
@@ -131,6 +146,7 @@ pf_data = {
     "total_capital": base_capital,
     "invest_date": inv_date,
     "positions": portfolio,
+    "live_equities": live_equities,
 }
 
 atomic_write_json(str(pf_path), pf_data, indent=2)

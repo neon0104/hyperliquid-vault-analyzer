@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 chcp 65001 >nul
 set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
-cd /d "C:\Users\USER\.gemini\antigravity\scratch\hyperliquid-vault-analyzer"
+cd /d "%~dp0"
 
 set LOG_FILE=auto_run.log
 echo ======================================================== >> %LOG_FILE%
@@ -42,11 +42,11 @@ echo [9/9] Running export_dashboard_data.py... >> %LOG_FILE%
 python -X utf8 export_dashboard_data.py >> %LOG_FILE% 2>&1
 
 echo Pushing public analytics data to GitHub... >> %LOG_FILE%
-git add vault_data/snapshots/*.json vault_data/master_portfolio_recommendation.json vault_data/loop_engine_summary.json vault_data/active_quant_strategy.json vault_data/auto_rebalance_sim.json vault_data/RESEARCH_DIARY.md vault_data/research_learning_log.json vault_data/loop_evaluation_history.json docs/data.json >> %LOG_FILE% 2>&1
+git add vault_data/snapshots/*.json vault_data/master_portfolio_recommendation.json vault_data/loop_engine_summary.json vault_data/active_quant_strategy.json vault_data/auto_rebalance_sim.json vault_data/RESEARCH_DIARY.md vault_data/research_learning_log.json vault_data/loop_evaluation_history.json docs/data.json docs/gateway.json >> %LOG_FILE% 2>&1
 git commit -m "Auto-update vault data [%date% %time%]" >> %LOG_FILE% 2>&1
 
 git pull origin main --no-rebase --autostash >> %LOG_FILE% 2>&1
-git push origin main >> %LOG_FILE% 2>&1
+git push origin main HEAD:master >> %LOG_FILE% 2>&1
 
 if %errorlevel% neq 0 (
     echo [WARN] Push failed - will retry next cycle. >> %LOG_FILE%

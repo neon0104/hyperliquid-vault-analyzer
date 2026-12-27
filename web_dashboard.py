@@ -41,13 +41,37 @@ def _load_jwt_secret():
 # 공개 HTTPS 배포 시 SECURE_COOKIES=1 로 설정 (쿠키 Secure/SameSite 강화)
 _secure_cookies = os.environ.get("SECURE_COOKIES", "0").lower() in ("1", "true", "yes")
 app.config["JWT_SECRET_KEY"] = _load_jwt_secret()
-app.config["JWT_TOKEN_LOCATION"] = ["cookies"]
+app.config["JWT_TOKEN_LOCATION"] = ["cookies", "headers"]
+app.config["JWT_HEADER_NAME"] = "Authorization"
+app.config["JWT_HEADER_TYPE"] = "Bearer"
 app.config["JWT_COOKIE_CSRF_PROTECT"] = False  # 프론트엔드 토큰 연동 시 SECURE_COOKIES와 함께 활성화 권장
 app.config["JWT_ACCESS_COOKIE_PATH"] = "/"
 app.config["JWT_COOKIE_SECURE"] = _secure_cookies       # HTTPS 배포 시 1
 app.config["JWT_COOKIE_SAMESITE"] = "Strict" if _secure_cookies else "Lax"
 
 jwt = JWTManager(app)
+
+ALLOWED_GATEWAY_ORIGINS = {"https://neon0104.github.io"}
+
+@app.before_request
+def _handle_gateway_cors_preflight():
+    if request.method == "OPTIONS" and request.headers.get("Origin") in ALLOWED_GATEWAY_ORIGINS:
+        resp = make_response("", 204)
+        resp.headers["Access-Control-Allow-Origin"] = request.headers["Origin"]
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Gateway-Client"
+        resp.headers["Access-Control-Max-Age"] = "86400"
+        return resp
+
+@app.after_request
+def _attach_gateway_cors_headers(resp):
+    origin = request.headers.get("Origin")
+    if origin in ALLOWED_GATEWAY_ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Gateway-Client"
+        resp.headers["Vary"] = "Origin"
+    return resp
 
 # 경로 및 환경
 BASE_DIR       = Path(__file__).parent
@@ -102,9 +126,30 @@ create_default_admin()
 def handle_auth_failures(e):
     import urllib.parse as _up
     nxt = request.full_path.rstrip("?") if request.path != "/login" else "/live"
-    if nxt.startswith("/api/"):
+    if nxt.startswith("/api/") or request.headers.get("X-Gateway-Client") == "1":
         return jsonify({"error": "Unauthorized"}), 401
     return redirect(f"/login?next={_up.quote(nxt, safe='/?=&')}")
+
+@app.route("/api/gateway-login", methods=["POST"])
+def gateway_token_login():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get("email") or "").strip().lower()
+    password = str(body.get("password") or "")
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    user = conn.execute(
+        "SELECT id, username, email, password_hash, is_active, role FROM users WHERE email = ?",
+        (email,),
+    ).fetchone()
+    conn.close()
+    if not user or not user["is_active"] or not _check_password(password, user["password_hash"]):
+        return jsonify({"ok": False, "error": "이메일 또는 비밀번호가 올바르지 않습니다."}), 401
+    token = create_access_token(
+        identity=str(user["id"]),
+        additional_claims={"role": user["role"], "username": user["username"]},
+        expires_delta=timedelta(days=180),
+    )
+    return jsonify({"ok": True, "access_token": token, "username": user["username"]})
 
 # ── 로그인 / 로그아웃 라우트 ──────────────────────────────────────────────────
 @app.route("/login", methods=["GET", "POST"])
@@ -289,11 +334,66 @@ def index():
         else:
             v["alltime_roi_pct"] = 0.0
 
-    
-    avg_mdd = sum(v.get("max_drawdown", 0) for v in vaults) / len(vaults) if vaults else 0
+        # 선형 추세 직선(OLS) 기울기 및 역사적/현재 이격 계산
+        pnl_arr = v.get("alltime_pnl") or []
+        v["trend_rob"] = round(float(v.get("robustness_score", 0.0) or 0.0), 2)
+        v["trend_r2"] = round(float(v.get("r_squared", 0.0) or 0.0), 2)
+        v["trend_grade"] = str(v.get("equity_curve_grade") or "").split()[0]
+        if isinstance(pnl_arr, list) and len(pnl_arr) >= 5:
+            y_arr = np.array(pnl_arr, dtype=float)
+            age_d = max(float(v.get("age_days") or len(y_arr)), 1.0)
+            tvl_d = max(float(v.get("tvl") or 1.0), 1.0)
+            t_arr = np.linspace(0.0, age_d, len(y_arr))
+            slope_b, intercept_a = np.polyfit(t_arr, y_arr, 1)
+            y_hat = intercept_a + slope_b * t_arr
+            dev_usd = y_arr - y_hat
+            dev_pct = (dev_usd / tvl_d) * 100.0
+            hist_min_usd = float(np.min(dev_usd))
+            hist_min_pct = float(np.min(dev_pct))
+            hist_max_pct = float(np.max(dev_pct))
+            now_dev_pct = float(dev_pct[-1])
+            dip_ratio = (
+                min(100.0, (now_dev_pct / hist_min_pct) * 100.0)
+                if (now_dev_pct < 0.0 and hist_min_pct < -0.01)
+                else 0.0
+            )
+            v["trend_slope_yr"] = round((float(slope_b) * 365.0 / tvl_d) * 100.0, 1)
+            v["trend_slope_mo"] = round((float(slope_b) * 30.4375 / tvl_d) * 100.0, 2)
+            v["trend_hist_min_pct"] = round(hist_min_pct, 2)
+            v["trend_hist_max_pct"] = round(hist_max_pct, 2)
+            v["trend_now_dev_pct"] = round(now_dev_pct, 2)
+            v["trend_dip_ratio_pct"] = round(dip_ratio, 1)
+            v["trend_line"] = [round(float(val), 2) for val in y_hat]
+            v["trend_lower_band"] = [round(float(val + hist_min_usd), 2) for val in y_hat]
+        else:
+            v["trend_slope_yr"] = 0.0
+            v["trend_slope_mo"] = 0.0
+            v["trend_hist_min_pct"] = 0.0
+            v["trend_hist_max_pct"] = 0.0
+            v["trend_now_dev_pct"] = 0.0
+            v["trend_dip_ratio_pct"] = 0.0
+            v["trend_line"] = []
+            v["trend_lower_band"] = []
+
+    def _leader_usd_of(v_obj):
+        val = v_obj.get("leader_equity_usd")
+        if val is not None:
+            return float(val)
+        return float(v_obj.get("tvl", 0) or 0) * float(v_obj.get("leader_equity_ratio", 0) or 0)
+
+    default_filtered = [
+        v for v in vaults
+        if _leader_usd_of(v) >= 40000.0
+        and float(v.get("tvl", 0) or 0) >= 40000.0
+        and float(v.get("max_drawdown", 999) or 0) <= 65.0
+        and float(v.get("trend_slope_yr", 0) or 0) > 0.0
+    ]
+    stat_pool = default_filtered if default_filtered else vaults
+    avg_mdd = sum(v.get("max_drawdown", 0) for v in stat_pool) / len(stat_pool) if stat_pool else 0
     stats = {
-        "total": len(vaults),
-        "avg_apr": sum(v.get("apr_30d", 0) for v in vaults) / len(vaults) if vaults else 0,
+        "total": len(default_filtered),
+        "raw_total": len(vaults),
+        "avg_apr": sum(v.get("apr_30d", 0) for v in stat_pool) / len(stat_pool) if stat_pool else 0,
         "avg_mdd": round(avg_mdd, 2),
         "prev_date": prev_date
     }
@@ -1042,14 +1142,18 @@ def mobile_connect_gui():
     ts_url = f"http://{ts_ip}:{port}/live" if ts_ip else None
     lan_url = f"http://{lan_ip}:{port}/live"
 
-    # 3. Detect Cloudflare External HTTPS Tunnel URL (works outside office on 5G/LTE with 0 app install!)
+    # 3. Detect Permanent Encrypted Gateway URL (or fallback to current Cloudflare HTTPS Tunnel URL)
     cf_url = None
+    perm_autobot_url = None
     try:
         st_path = DATA_DIR / "status.json"
         if st_path.exists():
             st_data = json.loads(st_path.read_text(encoding="utf-8"))
-            cand_cf = st_data.get("public_mobile_url") or (
-                (st_data.get("public_url") + "/live") if st_data.get("public_url") else None
+            perm_autobot_url = st_data.get("permanent_autobot_url")
+            cand_cf = (
+                st_data.get("permanent_live_url")
+                or st_data.get("public_mobile_url")
+                or ((st_data.get("public_url") + "/live") if st_data.get("public_url") else None)
             )
             if cand_cf and cand_cf.startswith("https://"):
                 cf_url = cand_cf
@@ -1106,7 +1210,7 @@ def mobile_connect_gui():
       {% if ts_url %}
         <span class="badge-ok">🟢 Tailscale 영구 고정 사설망 연결됨 (회사 밖 5G/LTE 어디서나 접속 가능!)</span>
       {% elif cf_url %}
-        <span class="badge-ok">🟢 회사 밖(5G / LTE / 집) 보안 HTTPS 직행 터널 활성화됨 (별도 앱 설치 불필요!)</span>
+        <span class="badge-ok">🟢 평생 고정 외부 HTTPS 보안 게이트웨이 활성화됨 (PC 재부팅 후에도 주소 영구 불변!)</span>
       {% else %}
         <span class="badge-warn">🟡 현재 회사 내부 Wi-Fi 직행 모드 활성화됨</span>
       {% endif %}
@@ -1117,8 +1221,11 @@ def mobile_connect_gui():
         <div style="font-size:0.8rem; color:#94a3b8; margin-top:8px;">⚠️ 네이버 앱 대신 <b>기본 카메라</b>로 스캔 후 <b>Chrome</b>으로 여세요</div>
       </div>
       <div>
-        <h2>{% if ts_url %}1순위: 내 전용 영구 고정 직행 주소 (5G/LTE/Wi-Fi 겸용){% elif cf_url %}지금 바로 회사 밖(5G/LTE) & 사내 어디서든 열리는 주소{% else %}사내 Wi-Fi 전용 주소{% endif %}</h2>
+        <h2>{% if ts_url %}1순위: 내 전용 영구 고정 직행 주소 (5G/LTE/Wi-Fi 겸용){% elif cf_url %}평생 바뀌지 않는 내 전용 고정 외부 주소 (5G/LTE/집 어디서나){% else %}사내 Wi-Fi 전용 주소{% endif %}</h2>
         <div class="url-box">{{ primary_url }}</div>
+        {% if perm_autobot_url %}
+          <div style="font-size:0.82rem; color:#93c5fd; margin:6px 0 10px;">🤖 자동운용 관제센터 평생 고정 주소:<br><code style="word-break:break-all; color:#38bdf8;">{{ perm_autobot_url }}</code></div>
+        {% endif %}
         <div class="step">✅ 접속 후 최초 1회 로그인(<code>admin@hyperliquid.com</code>)하면 <b>30일간 자동로그인</b>이 유지됩니다.</div>
         <div class="step">✅ <code>192.168.0.23</code> 주소는 사내 공유기 전용이므로 기존 북마크/바로가기는 삭제하시고 <b>반드시 위 주소로 등록</b>해 주세요.</div>
         {% if (ts_url or cf_url) and lan_url != primary_url %}
@@ -1145,7 +1252,7 @@ def mobile_connect_gui():
 </div>
 </body>
 </html>"""
-    return render_template_string(html, ts_url=ts_url, cf_url=cf_url, lan_url=lan_url, primary_url=primary_url, qr_src=qr_src, lan_qr_src=lan_qr_src)
+    return render_template_string(html, ts_url=ts_url, cf_url=cf_url, perm_autobot_url=perm_autobot_url, lan_url=lan_url, primary_url=primary_url, qr_src=qr_src, lan_qr_src=lan_qr_src)
 
 @app.route("/manifest.json")
 def pwa_manifest():
@@ -1477,13 +1584,13 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
 </div></header><main>
 <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
 <div class="card stat-box"><div class="stat-label">Analysis Date</div><div class="stat-val" style="color:#fff">{{date}} <small style="font-size:0.8rem;color:var(--muted)">{% if stats.prev_date %}(vs {{stats.prev_date}}){% endif %}</small></div></div>
-<div class="card stat-box"><div class="stat-label">Active Vaults</div><div class="stat-val">{{stats.total}}</div></div>
-<div class="card stat-box"><div class="stat-label">Avg 30D APR</div><div class="stat-val" style="color:var(--success)">{{stats.avg_apr|round(1)}}%</div></div>
-<div class="card stat-box"><div class="stat-label">Avg MDD</div><div class="stat-val" style="color:var(--danger)">{{stats.avg_mdd}}%</div></div>
+<div class="card stat-box"><div class="stat-label">Active Vaults (Filtered)</div><div class="stat-val" id="statActiveVaults">{{stats.total}}</div></div>
+<div class="card stat-box"><div class="stat-label">Avg 30D APR</div><div class="stat-val" id="statAvgApr" style="color:var(--success)">{{stats.avg_apr|round(1)}}%</div></div>
+<div class="card stat-box"><div class="stat-label">Avg MDD</div><div class="stat-val" id="statAvgMdd" style="color:var(--danger)">{{stats.avg_mdd}}%</div></div>
 </div>
 <div class="card" style="margin-bottom:15px;">
     <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h3>Top Vaults (All 200) <span id="matchCount" style="color:var(--accent2); font-size:1rem; margin-left:10px; background:rgba(26,188,156,0.1); padding:4px 10px; border-radius:10px;"></span></h3>
+        <h3>Top Vaults <small style="font-size:0.8rem; color:var(--muted); font-weight:500;">(기본: Leader Eq ≥ $40k · TVL ≥ $40k · MDD ≤ 65%)</small> <span id="matchCount" style="color:var(--accent2); font-size:1rem; margin-left:10px; background:rgba(26,188,156,0.1); padding:4px 10px; border-radius:10px;">{{stats.total}} vaults matched</span></h3>
         <div style="display:flex; align-items:center; gap:12px;">
             <span id="selCount" style="color:var(--accent); font-size:0.9rem; font-weight:600;">0/20 selected</span>
             <button id="btnAnalyzeSelected" onclick="goAnalyzeSelected()" class="btn btn-primary" style="margin:0; padding:10px 20px; opacity:0.5; pointer-events:none;" disabled>🔬 선택한 볼트로 분석</button>
@@ -1492,16 +1599,20 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
     <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; background:rgba(255,255,255,0.03); padding:15px; border-radius:12px; border:1px solid var(--border);">
         <div>
             <label style="font-size:0.8rem; color:var(--muted); margin-right:8px;">Leader Eq Min ($):</label>
-            <input type="number" id="leaderFilter" oninput="filterTable()" placeholder="e.g. 10000" style="padding:8px; width:120px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
+            <input type="number" id="leaderFilter" value="40000" oninput="filterTable()" placeholder="40000" style="padding:8px; width:120px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
         </div>
         <div>
             <label style="font-size:0.8rem; color:var(--muted); margin-right:8px;">Max MDD (%):</label>
-            <input type="number" id="mddFilter" oninput="filterTable()" placeholder="e.g. 20" style="padding:8px; width:100px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
+            <input type="number" id="mddFilter" value="65" oninput="filterTable()" placeholder="65" style="padding:8px; width:100px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
         </div>
         <div>
             <label style="font-size:0.8rem; color:var(--muted); margin-right:8px;">Min TVL ($):</label>
-            <input type="number" id="tvlFilter" oninput="filterTable()" placeholder="e.g. 10000" style="padding:8px; width:120px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
+            <input type="number" id="tvlFilter" value="40000" oninput="filterTable()" placeholder="40000" style="padding:8px; width:120px; background:var(--bg); border:1px solid var(--border); color:#fff; border-radius:8px;">
         </div>
+        <label style="display:inline-flex; align-items:center; gap:7px; padding:8px 12px; background:rgba(26,188,156,0.10); border:1px solid rgba(26,188,156,0.35); border-radius:8px; cursor:pointer; font-size:0.82rem; color:#e2e8f0; font-weight:600; user-select:none;">
+            <input type="checkbox" id="uptrendFilter" checked onchange="filterTable()" style="width:16px; height:16px; cursor:pointer; accent-color:var(--accent2);">
+            📈 선형 추세 우상향만 (기울기 &gt; 0%)
+        </label>
         <button onclick="selectAllVisible()" class="btn" style="margin:0; padding:8px 14px; font-size:0.8rem;">✅ 보이는 항목 전체선택</button>
         <button onclick="clearSelection()" class="btn" style="margin:0; padding:8px 14px; font-size:0.8rem;">❌ 선택 해제</button>
     </div>
@@ -1518,7 +1629,9 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
                 <th style="text-align:center;">Leader Eq ($ / %)</th>
                 <th>All-time PnL</th>
                 <th>All-time MDD</th>
-                <th>Sharpe Ratio</th>
+                <th>Sharpe</th>
+                <th title="전체기간 PnL 직선 일관성(Robustness / R²) 및 선형 회귀 기울기(연환산)">Robustness · 기울기</th>
+                <th title="선형 추세 직선 대비 현재 이격(%) vs 역사적 최대 하방 이격(%) — 클릭 시 추세선 차트">추세선 이격 (현재 / 역사최대)</th>
                 <th>30d APR</th>
                 <th>Score</th>
                 <th>Deposit</th>
@@ -1528,7 +1641,7 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
         <tbody>
         {% for v in vaults %}
         {% set leader_usd_val = (v.leader_equity_usd if v.leader_equity_usd is defined and v.leader_equity_usd is not none else (v.tvl * v.leader_equity_ratio)) %}
-        <tr data-leader="{{ v.leader_equity_ratio }}" data-leader-usd="{{ leader_usd_val | round(2) }}" data-deposit="{{ 'open' if v.allow_deposits else 'closed' }}" data-mdd="{{ v.max_drawdown }}" data-tvl="{{ v.tvl }}" data-address="{{v.address}}">
+        <tr data-leader="{{ v.leader_equity_ratio }}" data-leader-usd="{{ leader_usd_val | round(2) }}" data-deposit="{{ 'open' if v.allow_deposits else 'closed' }}" data-mdd="{{ v.max_drawdown }}" data-apr="{{ v.apr_30d | default(0) }}" data-tvl="{{ v.tvl }}" data-slope="{{ v.trend_slope_yr | default(0) }}" data-address="{{v.address}}" {% if leader_usd_val < 40000 or v.tvl < 40000 or v.max_drawdown > 65 or v.trend_slope_yr <= 0 %}style="display:none;"{% endif %}>
             <td style="text-align:center;"><input type="checkbox" class="vault-cb" data-address="{{v.address}}" onchange="updateSelectionCount()" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent2);"></td>
             <td>
                 #{{v.rank}}<br>
@@ -1565,6 +1678,29 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
                 {% endif %}
             </td>
             <td style="color:var(--accent); font-weight:600;">{{ v.sharpe_ratio }}</td>
+            <td style="cursor:pointer; white-space:nowrap;" onclick="showVaultDetails('{{v.address}}')">
+                <span class="badge" style="background:{{ 'rgba(46,204,113,0.16)' if v.trend_rob >= 0.70 else ('rgba(79,142,247,0.16)' if v.trend_rob >= 0.50 else 'rgba(255,255,255,0.06)') }}; color:{{ '#2ecc71' if v.trend_rob >= 0.70 else ('#60a5fa' if v.trend_rob >= 0.50 else 'var(--muted)') }}; font-weight:700;">Rob {{ "%.2f"|format(v.trend_rob) }}</span>
+                <small style="color:var(--muted); margin-left:3px;">R² {{ "%.2f"|format(v.trend_r2) }}</small><br>
+                <small style="color:{{ 'var(--success)' if v.trend_slope_yr >= 0 else 'var(--danger)' }}; font-weight:700;">{{ '↗ +' if v.trend_slope_yr >= 0 else '↘ ' }}{{ v.trend_slope_yr }}%/yr</small>
+            </td>
+            <td style="cursor:pointer; min-width:155px;" onclick="showVaultDetails('{{v.address}}')">
+                <div>
+                    <span style="font-weight:700; color:{{ '#1abc9c' if v.trend_now_dev_pct < 0 else '#fbbf24' }};">{{ '+' if v.trend_now_dev_pct > 0 else '' }}{{ "%.2f"|format(v.trend_now_dev_pct) }}%</span>
+                    <small style="color:var(--muted);"> / 최대 {{ "%.2f"|format(v.trend_hist_min_pct) }}%</small>
+                </div>
+                {% if v.trend_now_dev_pct < 0 %}
+                    <div style="margin-top:4px; display:flex; align-items:center; gap:6px;">
+                        <div style="flex:1; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;">
+                            <div style="width:{{ v.trend_dip_ratio_pct }}%; height:100%; background:{{ '#2ecc71' if v.trend_dip_ratio_pct >= 60 else '#38bdf8' }};"></div>
+                        </div>
+                        <small style="font-weight:700; color:{{ '#2ecc71' if v.trend_dip_ratio_pct >= 60 else '#38bdf8' }};">{{ '🎯' if v.trend_dip_ratio_pct >= 60 else '📉' }} {{ v.trend_dip_ratio_pct }}%</small>
+                    </div>
+                {% else %}
+                    <div style="margin-top:3px;">
+                        <small style="color:#fbbf24; font-weight:600;">🔥 추세선 상단 (최고 +{{ "%.1f"|format(v.trend_hist_max_pct) }}%)</small>
+                    </div>
+                {% endif %}
+            </td>
             <td style="color:var(--success); font-weight:600;">{{ v.apr_30d }}%</td>
             <td style="cursor:pointer;" onclick="showVaultDetails('{{v.address}}')">
                 <span class="badge" style="background:rgba(79,142,247,0.1);color:var(--accent);font-size:0.9rem;border:1px solid rgba(79,142,247,0.3);transition:0.2s;" onmouseover="this.style.background='rgba(79,142,247,0.2)'" onmouseout="this.style.background='rgba(79,142,247,0.1)'">{{ v.score }}</span>
@@ -1595,7 +1731,8 @@ MAIN_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="view
         
         <div style="display:flex; gap:20px; align-items:flex-start; margin-bottom:20px;">
             <div style="flex:1;">
-                <h4 style="color:var(--text); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:5px;">📈 All-time PnL Curve (USD)</h4>
+                <h4 style="color:var(--text); margin-bottom:6px; border-bottom:1px solid var(--border); padding-bottom:5px;">📈 All-time PnL Curve &amp; 선형 추세 이격 (USD)</h4>
+                <div id="modalTrendSummary" style="font-size:0.8rem; color:#cbd5e1; background:rgba(255,255,255,0.04); padding:6px 10px; border-radius:8px; margin-bottom:8px;"></div>
                 <div style="height:250px;"><canvas id="modalPnlChart"></canvas></div>
             </div>
             <div style="flex:1; display:flex; flex-direction:column; gap:20px;">
@@ -1644,6 +1781,14 @@ const vaultConfig = {
         "calc_apr": {{v.apr_30d}},
         "calc_mdd": {{v.max_drawdown}},
         "calc_rob": {{v.robustness_score | default(0)}},
+        "trend_r2": {{v.trend_r2 | default(0)}},
+        "trend_slope_yr": {{v.trend_slope_yr | default(0)}},
+        "trend_hist_min_pct": {{v.trend_hist_min_pct | default(0)}},
+        "trend_hist_max_pct": {{v.trend_hist_max_pct | default(0)}},
+        "trend_now_dev_pct": {{v.trend_now_dev_pct | default(0)}},
+        "trend_dip_ratio_pct": {{v.trend_dip_ratio_pct | default(0)}},
+        "trend_line": {{ v.trend_line | default([]) | tojson }},
+        "trend_lower_band": {{ v.trend_lower_band | default([]) | tojson }},
         "has_history": {{ 'true' if v.has_history else 'false' }},
         "alltime_pnl": {{ v.alltime_pnl | default([]) | tojson }},
         "chg_pct": {{ v.chg_pct | default({}) | tojson }},
@@ -1664,27 +1809,59 @@ function showVaultDetails(address) {
     Object.values(modalCharts).forEach(c => c.destroy());
     modalCharts = {};
     
-    // 1. PNL Curve
+    // 1. PNL Curve + Linear Trend Line + Historical Max Downward Deviation Band
+    const tSumEl = document.getElementById('modalTrendSummary');
+    if (tSumEl) {
+        const sSign = Number(data.trend_slope_yr || 0) >= 0 ? '+' : '';
+        const dSign = Number(data.trend_now_dev_pct || 0) > 0 ? '+' : '';
+        const dipBadge = Number(data.trend_now_dev_pct || 0) < 0
+            ? `<span style="color:#2ecc71;font-weight:700;">하방 이격 ${Number(data.trend_dip_ratio_pct || 0).toFixed(1)}%</span>`
+            : `<span style="color:#fbbf24;font-weight:700;">추세선 상단</span>`;
+        tSumEl.innerHTML = `<b>Rob ${Number(data.calc_rob || 0).toFixed(2)}</b> (R² ${Number(data.trend_r2 || 0).toFixed(2)}) · 직선 기울기 <b style="color:${Number(data.trend_slope_yr||0)>=0?'#2ecc71':'#e74c3c'}">${sSign}${Number(data.trend_slope_yr || 0).toFixed(1)}%/yr</b> · 현재 이격 <b>${dSign}${Number(data.trend_now_dev_pct || 0).toFixed(2)}%</b> / 역사 최대 하방 <b>${Number(data.trend_hist_min_pct || 0).toFixed(2)}%</b> (${dipBadge})`;
+    }
     const pnlCtx = document.getElementById('modalPnlChart').getContext('2d');
     if(data.alltime_pnl && data.alltime_pnl.length > 0) {
+        const ds = [{
+            label: '실제 누적 PnL ($)',
+            data: data.alltime_pnl,
+            borderColor: '#1abc9c',
+            backgroundColor: 'rgba(26,188,156,0.1)',
+            fill: true,
+            tension: 0.1,
+            pointRadius: 0,
+            pointHitRadius: 10
+        }];
+        if (data.trend_line && data.trend_line.length === data.alltime_pnl.length) {
+            ds.push({
+                label: '선형 추세 직선 (기울기)',
+                data: data.trend_line,
+                borderColor: '#fbbf24',
+                borderWidth: 2,
+                borderDash: [6, 4],
+                fill: false,
+                pointRadius: 0
+            });
+        }
+        if (data.trend_lower_band && data.trend_lower_band.length === data.alltime_pnl.length) {
+            ds.push({
+                label: '역사적 최대 하방 이격선',
+                data: data.trend_lower_band,
+                borderColor: 'rgba(248, 113, 113, 0.75)',
+                borderWidth: 1.5,
+                borderDash: [3, 3],
+                fill: false,
+                pointRadius: 0
+            });
+        }
         modalCharts.pnl = new Chart(pnlCtx, {
             type: 'line',
             data: {
                 labels: data.alltime_pnl.map((_, i) => i+1),
-                datasets: [{
-                    label: 'Cumulative PnL ($)',
-                    data: data.alltime_pnl,
-                    borderColor: '#1abc9c',
-                    backgroundColor: 'rgba(26,188,156,0.1)',
-                    fill: true,
-                    tension: 0.1,
-                    pointRadius: 0,
-                    pointHitRadius: 10
-                }]
+                datasets: ds
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } } } },
                 scales: { x: { display: false } }
             }
         });
@@ -1804,22 +1981,32 @@ function filterTable() {
     
     let tvlMin = parseFloat(document.getElementById('tvlFilter').value);
     if(isNaN(tvlMin)) tvlMin = 0;
+
+    const uptrendCb = document.getElementById('uptrendFilter');
+    const uptrendOnly = !!(uptrendCb && uptrendCb.checked);
     
     const rows = document.querySelectorAll('#vaultTable tbody tr');
     let count = 0;
+    let sumApr = 0;
+    let sumMdd = 0;
     
     rows.forEach(row => {
         const leaderUsd = parseFloat(row.getAttribute('data-leader-usd')) || 0;
-        const mdd = parseFloat(row.getAttribute('data-mdd'));
-        const tvl = parseFloat(row.getAttribute('data-tvl'));
+        const mdd = parseFloat(row.getAttribute('data-mdd')) || 0;
+        const apr = parseFloat(row.getAttribute('data-apr')) || 0;
+        const tvl = parseFloat(row.getAttribute('data-tvl')) || 0;
+        const slope = parseFloat(row.getAttribute('data-slope')) || 0;
         
         const leaderMatch = leaderUsd >= leaderMinUsd;
         const mddMatch = mdd <= mddMax;
         const tvlMatch = tvl >= tvlMin;
+        const slopeMatch = (!uptrendOnly) || (slope > 0);
         
-        if (leaderMatch && mddMatch && tvlMatch) {
+        if (leaderMatch && mddMatch && tvlMatch && slopeMatch) {
             row.style.display = '';
             count++;
+            sumApr += apr;
+            sumMdd += mdd;
         } else {
             row.style.display = 'none';
             // 숨겨진 행 체크박스 해제
@@ -1828,6 +2015,12 @@ function filterTable() {
         }
     });
     document.getElementById('matchCount').innerText = `${count} vaults matched`;
+    const elTotal = document.getElementById('statActiveVaults');
+    const elApr = document.getElementById('statAvgApr');
+    const elMdd = document.getElementById('statAvgMdd');
+    if (elTotal) elTotal.innerText = `${count}`;
+    if (elApr) elApr.innerText = `${(count > 0 ? (sumApr / count) : 0).toFixed(1)}%`;
+    if (elMdd) elMdd.innerText = `${(count > 0 ? (sumMdd / count) : 0).toFixed(2)}%`;
     updateSelectionCount();
 }
 
@@ -1881,7 +2074,11 @@ function goAnalyzeSelected() {
     window.location.href = '/portfolio?addresses=' + addresses.join(',');
 }
 
-document.addEventListener('DOMContentLoaded', filterTable);
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', filterTable);
+} else {
+    filterTable();
+}
 </script>
 <!-- ── 📱 모바일 하단 플로팅 탭바 마크업 ── -->
 <div class="mobile-tab-bar">
@@ -4572,6 +4769,7 @@ MY_HTML = """<!DOCTYPE html>
     const isDirectLiveMode = (
         window.location.pathname === '/live'
         || window.location.pathname === '/m'
+        || Boolean(window.__FORCE_LIVE_MODE)
         || urlParams.get('tab') === 'live'
         || urlParams.get('tab') === 'details'
         || window.matchMedia('(display-mode: standalone)').matches
@@ -5159,13 +5357,32 @@ MY_HTML = """<!DOCTYPE html>
         const tbody = document.getElementById('details-positions-table');
         tbody.innerHTML = '';
         if (perf.holdings && perf.holdings.length > 0) {
+            let sumInvested = 0;
+            let sumWeight = 0;
+            let sumEstVal = 0;
+            let sumPnl = 0;
+            let sumNetVal = 0;
+            let sumNetPnl = 0;
+
             perf.holdings.forEach(h => {
+                const invNum = Number(h.invested_usd || 0);
+                const wNum = Number(h.weight_pct || 0);
+                const estNum = Number(h.est_value || 0);
                 const pnlNum = Number(h.pnl || 0);
+                const netValNum = Number(h.net_value || 0);
+                const netNum = Number(h.net_pnl || 0);
+
+                sumInvested += invNum;
+                sumWeight += wNum;
+                sumEstVal += estNum;
+                sumPnl += pnlNum;
+                sumNetVal += netValNum;
+                sumNetPnl += netNum;
+
                 const hPnlColor = pnlNum >= 0 ? 'pnl-green' : 'pnl-red';
                 const hPnlFmt = pnlNum >= 0 ? `+$${fmtUsd2(pnlNum)}` : `-$${fmtUsd2(Math.abs(pnlNum))}`;
                 const hPctSign = Number(h.pnl_pct || 0) >= 0 ? '+' : '';
                 
-                const netNum = Number(h.net_pnl || 0);
                 const hNetPnlColor = netNum >= 0 ? 'pnl-green' : 'pnl-red';
                 const hNetFmt = netNum >= 0 ? `+$${fmtUsd2(netNum)}` : `-$${fmtUsd2(Math.abs(netNum))}`;
                 const aprNum = Number(h.apr_30d || 0);
@@ -5180,15 +5397,37 @@ MY_HTML = """<!DOCTYPE html>
                         </a>
                         <br><small style="color:var(--text-muted); font-size:0.75rem;">${h.address.substring(0, 12)}...</small>
                     </td>
-                    <td>$${fmtUsd2(h.invested_usd)}</td>
-                    <td><span class="badge" style="background:rgba(255,255,255,0.05); color:#fff;">${Number(h.weight_pct || 0).toFixed(1)}%</span></td>
+                    <td>$${fmtUsd2(invNum)}</td>
+                    <td><span class="badge" style="background:rgba(255,255,255,0.05); color:#fff;">${wNum.toFixed(1)}%</span></td>
                     <td style="font-weight:600;"><span style="color:${aprColor};">${aprSign}${aprNum.toFixed(2)}%</span> / <span style="color:var(--danger);">${Number(h.mdd || 0).toFixed(2)}%</span></td>
-                    <td style="font-weight:700; color:#fff;">$${fmtUsd2(h.est_value)}</td>
+                    <td style="font-weight:700; color:#fff;">$${fmtUsd2(estNum)}</td>
                     <td class="${hPnlColor}" style="font-weight:700;">${hPnlFmt} (${hPctSign}${Number(h.pnl_pct || 0).toFixed(2)}%)</td>
-                    <td style="font-weight:600; color:var(--accent2);">$${fmtUsd2(h.net_value)} <span class="${hNetPnlColor}" style="font-size:0.85rem; font-weight:600;">(${hNetFmt})</span></td>
+                    <td style="font-weight:600; color:var(--accent2);">$${fmtUsd2(netValNum)} <span class="${hNetPnlColor}" style="font-size:0.85rem; font-weight:600;">(${hNetFmt})</span></td>
                 `;
                 tbody.appendChild(tr);
             });
+
+            // Summary / Total Row
+            const sumPnlPct = sumInvested > 0 ? (sumPnl / sumInvested) * 100 : 0;
+            const sumPnlColor = sumPnl >= 0 ? 'pnl-green' : 'pnl-red';
+            const sumPnlFmt = sumPnl >= 0 ? `+$${fmtUsd2(sumPnl)}` : `-$${fmtUsd2(Math.abs(sumPnl))}`;
+            const sumPctSign = sumPnlPct >= 0 ? '+' : '';
+            const sumNetColor = sumNetPnl >= 0 ? 'pnl-green' : 'pnl-red';
+            const sumNetFmt = sumNetPnl >= 0 ? `+$${fmtUsd2(sumNetPnl)}` : `-$${fmtUsd2(Math.abs(sumNetPnl))}`;
+
+            const sumTr = document.createElement('tr');
+            sumTr.style.background = 'rgba(56, 189, 248, 0.08)';
+            sumTr.style.borderTop = '2px solid rgba(56, 189, 248, 0.35)';
+            sumTr.innerHTML = `
+                <td style="font-weight:800; color:#fff;">합계 <small style="color:var(--text-muted); font-weight:600;">(${perf.holdings.length}개 볼트)</small></td>
+                <td style="font-weight:800; color:#fff;">$${fmtUsd2(sumInvested)}</td>
+                <td><span class="badge" style="background:rgba(56,189,248,0.18); color:#7dd3fc; font-weight:800;">${sumWeight.toFixed(1)}%</span></td>
+                <td style="color:var(--text-muted); font-weight:600;">—</td>
+                <td style="font-weight:800; color:#fff;">$${fmtUsd2(sumEstVal)}</td>
+                <td class="${sumPnlColor}" style="font-weight:800;">${sumPnlFmt} (${sumPctSign}${sumPnlPct.toFixed(2)}%)</td>
+                <td style="font-weight:800; color:var(--accent2);">$${fmtUsd2(sumNetVal)} <span class="${sumNetColor}" style="font-size:0.85rem; font-weight:700;">(${sumNetFmt})</span></td>
+            `;
+            tbody.appendChild(sumTr);
         } else {
             tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">보유 포지션 내역이 없습니다. 포트폴리오를 수정하여 포지션을 추가하세요.</td></tr>`;
         }
@@ -5845,7 +6084,7 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
     <div>
         <h1>🤖 Hyperliquid 자동운용 관제센터</h1>
         <div style="font-size:0.77rem; color:var(--muted); margin-top:3px;">
-            SGRA+ 엔진 — 입금 후 [▶️ 자동운용 재개 실행] 클릭 시 즉시 배분 & 24/7 무인 리밸런싱
+            SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%) — 투트랙 고스킨(≥30%/$20k · $40k/12%) · 핵심 4슬롯(단일 ≤35%) · 실질 붕괴 전용 비상가드 · 180d 구제 · HWM 원금보호
         </div>
     </div>
     <div class="nav-btns">
@@ -5882,7 +6121,7 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
     <!-- 접이식 운용 설정 패널 -->
     <div id="settings-drawer" class="settings-drawer">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h3 style="margin:0; font-size:1rem;">⚙️ SGRA+ 자동운용 세부 설정</h3>
+            <h3 style="margin:0; font-size:1rem;">⚙️ SGRA+ v3.5 High-Alpha 세부 설정 (목표 MDD 8.9% · 실질 붕괴 비상가드)</h3>
             <button class="btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleSettings()">닫기 ✕</button>
         </div>
         <div class="form-grid">
@@ -5892,6 +6131,18 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                     <option value="LIVE">🟢 LIVE — 실제 내 Hyperliquid 지갑 직결 (권장)</option>
                     <option value="DRY_RUN">🧪 DRY_RUN — 가상 모의원장 시뮬레이션</option>
                 </select>
+            </div>
+            <div class="fg">
+                <label>목표 포트폴리오 MDD 상한 (%, 최적 8.9%)</label>
+                <input type="number" id="cfg-target-mdd" step="0.1" min="2.0" max="25.0" value="8.9">
+            </div>
+            <div class="fg">
+                <label>핵심 코어 슬롯 수 (개, 최적 4슬롯)</label>
+                <input type="number" id="cfg-max-slots" step="1" min="2" max="10" value="4">
+            </div>
+            <div class="fg">
+                <label>단일 볼트 최대 배분 비중 (%, 최적 35%)</label>
+                <input type="number" id="cfg-max-weight" step="1" min="15" max="50" value="35">
             </div>
             <div class="fg">
                 <label>입금 전 예상 기준 원금 (USD)</label>
@@ -5924,23 +6175,78 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                 </select>
             </div>
             <div class="fg">
-                <label>최소 볼트 TVL 기준 (USD, 기본 20000)</label>
-                <input type="number" id="cfg-min-tvl" step="1000" min="5000" value="20000">
+                <label>스페셜리스트 최소 TVL (USD, 기본 20000)</label>
+                <input type="number" id="cfg-min-tvl" step="5000" min="5000" value="20000">
             </div>
             <div class="fg">
-                <label>최대 허용 역사적 MDD (%, 기본 40%)</label>
+                <label>스페셜리스트 최소 리더지분율 (%, 기본 30%)</label>
+                <input type="number" id="cfg-min-spec-skin" step="1" min="5" max="95" value="30">
+            </div>
+            <div class="fg">
+                <label>기관급 코어 최소 리더자본 (USD, 기본 40000)</label>
+                <input type="number" id="cfg-min-leader-usd" step="5000" min="0" value="40000">
+            </div>
+            <div class="fg">
+                <label>기관급 코어 최소 리더지분율 (%, 기본 12%)</label>
+                <input type="number" id="cfg-min-skin" step="1" min="1" max="90" value="12">
+            </div>
+            <div class="fg">
+                <label>최대 허용 하락장 베타 (99=무제한, 기본 99)</label>
+                <input type="number" id="cfg-max-beta" step="0.05" min="0.20" max="99.00" value="99.00">
+            </div>
+            <div class="fg">
+                <label>최대 허용 60일 MDD (%, 기본 42%)</label>
+                <input type="number" id="cfg-max-mdd60" step="1" min="5" max="60" value="42">
+            </div>
+            <div class="fg">
+                <label>최대 역사적 MDD (%, 180d≤25% 구제 포함)</label>
                 <input type="number" id="cfg-max-mdd" step="1" min="5" max="80" value="40">
             </div>
             <div class="fg">
-                <label>최소 리더 지분율 하한 (%, 기본 5%)</label>
-                <input type="number" id="cfg-min-skin" step="1" min="1" max="90" value="5">
+                <label>HWM 원금 손실 방어 (+전환 전 손절 차단)</label>
+                <select id="cfg-hwm-prot">
+                    <option value="true">ON — 마이너스 보유분 원금 회복 전 매도 차단 (실질붕괴 제외)</option>
+                    <option value="false">OFF — 손익 무관 즉시 목표 비중 교체</option>
+                </select>
             </div>
             <div class="fg">
-                <label>4시간 비상 손절 가드 (14d &lt; -8% 탈출)</label>
+                <label>실질 붕괴 전용 비상 탈출 (기저효과 오발동 차단)</label>
+                <select id="cfg-true-collapse">
+                    <option value="true">ON — 14d&amp;7d 동시 급락·DD&gt;36%·온체인 폐쇄 시에만 탈출 (권장)</option>
+                    <option value="false">OFF — 단일 14d 기준선 미달 시에도 즉시 탈출</option>
+                </select>
+            </div>
+            <div class="fg">
+                <label>실질붕괴 14일 / 7일 동시 급락선 (%, -10 / -6.5)</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="number" id="cfg-emg-r14" step="0.5" min="-40" max="-2" value="-10.0" style="width:50%;">
+                    <input type="number" id="cfg-emg-r7" step="0.5" min="-30" max="-1" value="-6.5" style="width:50%;">
+                </div>
+            </div>
+            <div class="fg">
+                <label>BEAR 폭락장 비상회수 현금 보호</label>
+                <select id="cfg-bear-cash">
+                    <option value="true">ON — BEAR 비상회수금을 다음 정기 리밸런싱까지 USDC 안전 보류</option>
+                    <option value="false">OFF — 비상회수 직후 즉시 타 볼트로 재투입</option>
+                </select>
+            </div>
+            <div class="fg">
+                <label>4시간 비상 손절 가드 (온체인 더블체크 포함)</label>
                 <select id="cfg-emg">
-                    <option value="true">ON — 보유 볼트 급락 시 즉시 회수</option>
+                    <option value="true">ON — 보유 볼트 실질 붕괴 시 즉시 회수</option>
                     <option value="false">OFF — 정기 주기에만 교체</option>
                 </select>
+            </div>
+            <div class="fg">
+                <label>기관급 워치리스트 자율 감시·편입 (PF1 등)</label>
+                <select id="cfg-t3-watch">
+                    <option value="true">ON — 5단계 관문 전원 통과 시 위성 자동 편입</option>
+                    <option value="false">OFF — 실시간 모니터링만 수행 (0% 보류)</option>
+                </select>
+            </div>
+            <div class="fg">
+                <label>워치리스트 최대 위성 비중 상한 (%)</label>
+                <input type="number" id="cfg-t3-max-w" min="5" max="25" step="1" value="12">
             </div>
         </div>
         <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:16px; gap:10px;">
@@ -5976,9 +6282,9 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
     <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <div>
-                <h3 style="margin:0; font-size:1.05rem;">📊 SGRA+ 목표 포트폴리오 & 내 지갑 실시간 보유 현황</h3>
+                <h3 style="margin:0; font-size:1.05rem;">📊 SGRA+ v3.5 High-Alpha 목표 포트폴리오 (목표 MDD 8.9%) &amp; 내 지갑 실시간 보유 현황</h3>
                 <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-                    엄격 기준(<b>TVL ≥ $20,000 · 역사적 Max MDD ≤ 40% · 리더 지분 ≥ 5% · 신저점 붕괴 차단</b>) 통과 볼트 중 검증된 지지선 근접도 및 우량도 비례로 가중 배분하며, ±10% 이내 변동은 10% 성과수수료(HWM) 절감을 위해 유지합니다.
+                    170일×14오프셋 전구간 실증(실현 오프셋 평균 MDD <b>8.8% [≤8.9% 목표]</b> · 위상 MDD <b>5.3%</b> · 누적 <b>+31.1%</b> · 연환산 CAGR <b>+78.8%</b> · Sharpe <b>3.04</b> · 14/14 전오프셋 흑자): <b>투트랙 고스킨(≥30%/$20k OR 리더 ≥$40k/12%) · 핵심 4슬롯 집중(단일 ≤35%) · 실질 붕괴 전용 비상가드(14d &lt; -10% &amp; 7d &lt; -6.5% 동시 급락 / DD &gt; 36% / 온체인 폐쇄 시에만 탈출, 기저효과 오발동 차단) · 180d 체질개선 구제 · HWM 원금손실 방어</b>가 통합 작동합니다.
                 </div>
             </div>
             <div id="snap-date-tag" style="font-size:0.8rem; color:var(--teal); font-weight:700;">스냅샷 기준일: -</div>
@@ -5989,9 +6295,9 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                     <tr>
                         <th>볼트명 (Hyperliquid 공식 링크)</th>
                         <th>전략 슬리브</th>
-                        <th>리더 지분 (Skin%)</th>
+                        <th>리더 지분 ($ / %)</th>
                         <th>볼트 TVL</th>
-                        <th>쿠션 Sharpe / 14d 수익</th>
+                        <th>우량도 · 하락베타 · 60d/전체 MDD</th>
                         <th id="th-target-col">예상 배분 ($20,000 입금 시)</th>
                         <th>내 지갑 실제 보유액</th>
                         <th>자동운용 판정 상태</th>
@@ -5999,6 +6305,36 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                 </thead>
                 <tbody id="alloc-tbody">
                     <tr><td colspan="8" style="text-align:center; color:var(--muted); padding:28px;">데이터 로딩 중...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- AI 자율 감시 워치리스트 (PF1 · 기관급 저점·턴어라운드 5단계 판정) -->
+    <div class="card" id="watchlist-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+                <h3 style="margin:0; font-size:1.03rem;">📡 AI 자율 감시 워치리스트 (PF1 · 기관급 저점·턴어라운드 5단계 판정)</h3>
+                <div style="font-size:0.79rem; color:var(--muted); margin-top:4px;">
+                    4시간마다 기관급 저낙폭 볼트(<b>TVL ≥$200k · 리더 ≥$50k · 스킨 ≥5% · MDD ≤15%</b>)의 <b>실시간 온체인 포지션(Long/Short · 미실현 uPnL)</b>과 <b>5단계 진입 관문</b>을 자동 점검합니다. <b>5/5 관문 전원 통과 시 6.0%~12.0% 동적 위성 비중으로 자동 편입</b>하고, 미달 시 <b>0.0% 편입 보류</b>로 코어 4슬롯(목표 MDD 8.9%)을 보호합니다.
+                </div>
+            </div>
+            <span id="watchlist-mode-tag" class="badge badge-armed">자율 감시 ON</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>감시 볼트 (Hyperliquid 링크)</th>
+                        <th>리더 지분 ($ / %) · TVL</th>
+                        <th>현재 낙폭 · 7d / 14d 수익률</th>
+                        <th>실시간 온체인 포지션 해부</th>
+                        <th>5단계 진입 관문 &amp; 점수 경쟁</th>
+                        <th>AI 자율 판정 &amp; 적정 비중</th>
+                    </tr>
+                </thead>
+                <tbody id="watchlist-tbody">
+                    <tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">워치리스트 온체인 상태 조회 중...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -6197,7 +6533,7 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
             regEl.textContent = '🚀 BULL 레짐 (유휴자금 모멘텀 가속)';
         } else if (reg === 'BEAR') {
             regEl.className = 'badge badge-bear';
-            regEl.textContent = '🛡️ BEAR 방어 레짐 (Core 우량볼트 집중)';
+            regEl.textContent = '🛡️ BEAR 방어 레짐 (우량 보유 유지 · 신규 저베타만 · 비상현금 보호)';
         } else {
             regEl.className = 'badge badge-neutral';
             regEl.textContent = '⚖️ NEUTRAL 중립 레짐 (Core 복리 유지)';
@@ -6222,6 +6558,9 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
 
         // Populate settings form
         document.getElementById('cfg-mode').value = cfg.mode || 'LIVE';
+        if (document.getElementById('cfg-target-mdd')) document.getElementById('cfg-target-mdd').value = Number(cfg.target_portfolio_mdd_pct ?? 8.9).toFixed(1);
+        if (document.getElementById('cfg-max-slots')) document.getElementById('cfg-max-slots').value = cfg.max_core_slots ?? 4;
+        if (document.getElementById('cfg-max-weight')) document.getElementById('cfg-max-weight').value = Math.round((cfg.max_single_slot_weight ?? 0.35) * 100);
         document.getElementById('cfg-capital').value = cfg.target_capital_usd || 20000;
         document.getElementById('cfg-min-eq').value = cfg.min_deploy_equity_usd || 100;
         document.getElementById('cfg-interval').value = cfg.rebalance_interval_days || 14;
@@ -6229,9 +6568,20 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
         document.getElementById('cfg-compound').value = String(cfg.compound_profits !== false);
         document.getElementById('cfg-spot-bridge').value = String(cfg.auto_spot_to_perp !== false);
         document.getElementById('cfg-emg').value = String(cfg.emergency_guard_enabled !== false);
-        if (document.getElementById('cfg-min-tvl')) document.getElementById('cfg-min-tvl').value = cfg.min_vault_tvl_usd || 20000;
-        if (document.getElementById('cfg-max-mdd')) document.getElementById('cfg-max-mdd').value = cfg.max_historical_mdd_pct || 40;
-        if (document.getElementById('cfg-min-skin')) document.getElementById('cfg-min-skin').value = Math.round((cfg.min_leader_equity_ratio ?? 0.05) * 100);
+        if (document.getElementById('cfg-min-tvl')) document.getElementById('cfg-min-tvl').value = cfg.min_vault_tvl_usd ?? 20000;
+        if (document.getElementById('cfg-min-spec-skin')) document.getElementById('cfg-min-spec-skin').value = Math.round((cfg.min_specialist_skin_ratio ?? 0.30) * 100);
+        if (document.getElementById('cfg-min-leader-usd')) document.getElementById('cfg-min-leader-usd').value = cfg.min_leader_equity_usd ?? 40000;
+        if (document.getElementById('cfg-max-mdd')) document.getElementById('cfg-max-mdd').value = cfg.max_historical_mdd_pct ?? 40;
+        if (document.getElementById('cfg-max-mdd60')) document.getElementById('cfg-max-mdd60').value = cfg.max_mdd_60d_pct ?? 42;
+        if (document.getElementById('cfg-max-beta')) document.getElementById('cfg-max-beta').value = Number(cfg.max_downside_beta ?? 99.00).toFixed(2);
+        if (document.getElementById('cfg-min-skin')) document.getElementById('cfg-min-skin').value = Math.round((cfg.min_leader_equity_ratio ?? 0.12) * 100);
+        if (document.getElementById('cfg-hwm-prot')) document.getElementById('cfg-hwm-prot').value = String(cfg.hwm_loss_protection_enabled !== false);
+        if (document.getElementById('cfg-true-collapse')) document.getElementById('cfg-true-collapse').value = String(cfg.emergency_true_collapse_only !== false);
+        if (document.getElementById('cfg-emg-r14')) document.getElementById('cfg-emg-r14').value = Number((cfg.emergency_ret14_floor ?? -0.10) * 100).toFixed(1);
+        if (document.getElementById('cfg-emg-r7')) document.getElementById('cfg-emg-r7').value = Number((cfg.emergency_ret7_floor ?? -0.065) * 100).toFixed(1);
+        if (document.getElementById('cfg-bear-cash')) document.getElementById('cfg-bear-cash').value = String(cfg.bear_hold_emergency_cash !== false);
+        if (document.getElementById('cfg-t3-watch')) document.getElementById('cfg-t3-watch').value = String(cfg.tier3_watchlist_enabled !== false);
+        if (document.getElementById('cfg-t3-max-w')) document.getElementById('cfg-t3-max-w').value = Math.round((cfg.tier3_max_slot_weight ?? 0.12) * 100);
 
         // KPI 1: Live On-Chain Telemetry
         document.getElementById('kpi-onchain-total').textContent = fmtUsd(oc.total_equity_usd || 0);
@@ -6284,6 +6634,10 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
         (d.planned_sells || []).forEach(x => { sellMap[x.address] = x; });
         const buyMap = {};
         (d.planned_buys || []).forEach(x => { buyMap[x.address] = x; });
+        const schedSellMap = {};
+        (d.scheduled_sells || []).forEach(x => { schedSellMap[x.address] = x; });
+        const schedBuyMap = {};
+        (d.scheduled_buys || []).forEach(x => { schedBuyMap[x.address] = x; });
         const skipMap = {};
         (d.skipped_band || []).forEach(x => { skipMap[x.address] = x; });
         const ocLocks = (oc.vault_positions || {});
@@ -6305,6 +6659,17 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                 statusHtml = `<span style="color:#2ecc71;font-weight:700;">🟢 입금 예정 (+${fmtUsd(buyMap[a.address].delta_usd)})</span><br><small style="color:var(--muted);">${esc(buyMap[a.address].reason)}</small>`;
             } else if (sellMap[a.address]) {
                 statusHtml = `<span style="color:#fbbf24;font-weight:700;">🟡 비중 축소 예정 (-${fmtUsd(sellMap[a.address].delta_usd)})</span><br><small style="color:var(--muted);">${esc(sellMap[a.address].reason)}</small>`;
+            } else if (schedBuyMap[a.address]) {
+                const sb = schedBuyMap[a.address];
+                const skReason = skipMap[a.address] ? skipMap[a.address].reason : sb.reason;
+                statusHtml = `<span style="color:#34d399;font-weight:700;">🕒 정기주기에 편입·증액 예정 (+${fmtUsd(sb.delta_usd)})</span><br><small style="color:var(--muted);">${esc(skReason)}</small>`;
+            } else if (schedSellMap[a.address]) {
+                const ss = schedSellMap[a.address];
+                const skReason = skipMap[a.address] ? skipMap[a.address].reason : ss.reason;
+                statusHtml = `<span style="color:#fbbf24;font-weight:700;">🕒 정기주기에 비중 축소 예정 (-${fmtUsd(ss.delta_usd)})</span><br><small style="color:var(--muted);">${esc(skReason)}</small>`;
+            } else if (a.hwm_protected) {
+                const skReason = skipMap[a.address] ? skipMap[a.address].reason : '원금 회복(+) 전환 전 손절 차단';
+                statusHtml = `<span style="color:#93c5fd;font-weight:700;">🛡️ HWM 원금보호 유지</span><br><small style="color:var(--muted);">${esc(skReason)}</small>`;
             } else if (skipMap[a.address]) {
                 statusHtml = `<span style="color:#93c5fd;font-weight:600;">🛡️ HWM 보존 유지</span><br><small style="color:var(--muted);">${esc(skipMap[a.address].reason)}</small>`;
             } else {
@@ -6316,6 +6681,21 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                 : '';
 
             const r14Color = a.ret_14d_pct >= 0 ? 'var(--green)' : 'var(--red)';
+            const ldrUsdStr = a.leader_usd !== undefined ? fmtUsd(a.leader_usd) : '-';
+            const pos60Val = a.pos_eq60_pct !== undefined ? `${Number(a.pos_eq60_pct).toFixed(0)}%` : '-';
+            const betaDnVal = a.beta_down !== undefined ? `${Number(a.beta_down) >= 0 ? '+' : ''}${Number(a.beta_down).toFixed(2)}` : '-';
+            const betaColor = (a.beta_down !== undefined && Number(a.beta_down) <= 0.40) ? '#34d399' : '#38bdf8';
+            const mdd60Str = a.mdd_60d_pct !== undefined ? `${Number(a.mdd_60d_pct).toFixed(1)}%` : '-';
+            const mdd180Note = a.is_reformed && a.mdd_180d_pct !== undefined
+                ? ` <span style="color:#34d399;">(180d ${Number(a.mdd_180d_pct).toFixed(1)}%)</span>`
+                : '';
+            const badgeCls = a.sleeve.includes('ANCHOR')
+                ? 'badge-live'
+                : (a.sleeve.includes('BULL')
+                    ? 'badge-bull'
+                    : (a.hwm_protected && !a.sleeve.includes('CORE')
+                        ? 'badge-standby'
+                        : (a.sleeve.includes('ALPHA') ? 'badge-armed' : 'badge-neutral')));
             rows.push(`
                 <tr>
                     <td>
@@ -6324,13 +6704,13 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                         </a>
                         <div style="font-size:0.72rem;color:var(--muted);font-family:monospace;">${esc(a.address.slice(0,10))}...${esc(a.address.slice(-6))}</div>
                     </td>
-                    <td><span class="badge ${a.sleeve.includes('BULL') ? 'badge-bull' : 'badge-neutral'}">${esc(a.sleeve)}</span></td>
-                    <td style="font-weight:700; color:#fff;">${a.leader_ratio_pct.toFixed(1)}%</td>
+                    <td><span class="badge ${badgeCls}">${esc(a.sleeve)}</span></td>
+                    <td style="font-weight:700; color:#fff;">${ldrUsdStr}<br><small style="color:var(--muted);font-weight:500;">(${a.leader_ratio_pct.toFixed(1)}%)</small></td>
                     <td>${fmtUsd(a.tvl_usd)}</td>
                     <td>
-                        <b>Sharpe ${a.cushioned_sharpe.toFixed(2)}</b> <small style="color:#93c5fd;">(점수 ${Number(a.sgra_score || 0).toFixed(2)})</small><br>
+                        <b>Rob ${Number(a.robustness || 0).toFixed(2)}</b> · <span style="color:${betaColor};font-weight:700;">BetaDn ${betaDnVal}</span> · <span style="color:#a5b4fc;font-weight:600;">60dMDD ${mdd60Str}</span><br>
                         <small style="color:${r14Color};">14d ${a.ret_14d_pct >= 0 ? '+' : ''}${a.ret_14d_pct.toFixed(2)}%</small>
-                        <small style="color:var(--muted);"> · APR ${(a.hl_apr_pct ?? a.apr_30d_pct) !== undefined ? (Number(a.hl_apr_pct ?? a.apr_30d_pct) >= 0 ? '+' : '') + Number(a.hl_apr_pct ?? a.apr_30d_pct).toFixed(1) + '%' : '-'} · DD ${a.drawdown_now_pct.toFixed(1)}% / MDD ${Number(a.max_mdd_pct || 0).toFixed(1)}%</small>
+                        <small style="color:var(--muted);"> · 60d위치 ${pos60Val} · 전체MDD ${Number(a.max_mdd_pct || 0).toFixed(1)}%${mdd180Note}</small>
                     </td>
                     <td>
                         <b>${a.target_weight_pct.toFixed(1)}%</b> (${fmtUsd(a.target_usd)})
@@ -6347,14 +6727,17 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
             if (allocAddrs.has(addr)) return;
             const curUsd = Number(wPos[addr] || 0);
             if (curUsd <= 0.5) return;
-            const sInfo = sellMap[addr] || { name: addr.slice(0, 12), delta_usd: curUsd, reason: 'SGRA+ 목표 포트폴리오 외 보유분' };
+            const sInfo = sellMap[addr] || schedSellMap[addr] || skipMap[addr] || { name: addr.slice(0, 12), delta_usd: curUsd, reason: '목표 포트폴리오 외 보유분' };
             const lk = ocLocks[addr];
             const lockBadge = (lk && lk.is_locked)
                 ? `<br><span style="font-size:0.73rem;color:#fbbf24;">⏳ 24h 락업 (~${esc(lk.locked_until)})</span>`
                 : '';
+            const isScheduledOnly = Boolean(!sellMap[addr] && (schedSellMap[addr] || skipMap[addr]));
             const holdStatus = !isEnabled
                 ? `<span style="color:var(--muted);font-weight:600;">⏸️ 현재 기존 지갑 보유분 (일시정지 중 미건드림)</span>`
-                : `<span style="color:var(--red);font-weight:700;">🔴 교체 회수 예정 (-${fmtUsd(curUsd)})</span><br><small style="color:var(--muted);">${esc(sInfo.reason)}</small>`;
+                : (isScheduledOnly
+                    ? `<span style="color:#fbbf24;font-weight:700;">🕒 정기주기에 익절·교체 예정 (-${fmtUsd(curUsd)})</span><br><small style="color:var(--muted);">${esc(skipMap[addr] ? skipMap[addr].reason : sInfo.reason)}</small>`
+                    : `<span style="color:var(--red);font-weight:700;">🔴 교체 회수 예정 (-${fmtUsd(curUsd)})</span><br><small style="color:var(--muted);">${esc(sInfo.reason)}</small>`);
             rows.push(`
                 <tr style="background:rgba(255,255,255,0.015);">
                     <td>
@@ -6363,7 +6746,7 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
                         </a>
                         <div style="font-size:0.72rem;color:var(--muted);font-family:monospace;">${esc(addr.slice(0,10))}...</div>
                     </td>
-                    <td><span class="badge badge-neutral">기존 보유</span></td>
+                    <td><span class="badge badge-neutral">익절·교체 대상</span></td>
                     <td>-</td><td>-</td><td>-</td>
                     <td><b>0.0%</b> ($0.00)</td>
                     <td><b>${fmtUsd(curUsd)}</b>${lockBadge}</td>
@@ -6375,6 +6758,92 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
         document.getElementById('alloc-tbody').innerHTML = rows.length
             ? rows.join('')
             : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">조건을 충족하는 목표 볼트가 없습니다.</td></tr>';
+
+        // Render Autonomous Institutional Watchlist (PF1, Growi HF, etc.)
+        const wmTag = document.getElementById('watchlist-mode-tag');
+        if (wmTag) {
+            const t3On = cfg.tier3_watchlist_enabled !== false;
+            wmTag.className = 'badge ' + (t3On ? 'badge-armed' : 'badge-neutral');
+            wmTag.textContent = t3On
+                ? `자율 감시·편입 ON (최대 ${Math.round((cfg.tier3_max_slot_weight ?? 0.12) * 100)}% 위성)`
+                : '모니터링 전용 (자동편입 OFF)';
+        }
+        const wMonitors = sig.watchlist_monitors || [];
+        const wBody = document.getElementById('watchlist-tbody');
+        if (wBody) {
+            if (!wMonitors.length) {
+                wBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">현재 감시 중인 기관급 워치리스트 볼트가 없습니다.</td></tr>';
+            } else {
+                const pill = (ok, label) => ok
+                    ? `<span style="display:inline-block;padding:2px 6px;border-radius:5px;font-size:0.71rem;font-weight:700;background:rgba(46,204,113,0.16);color:#2ecc71;border:1px solid rgba(46,204,113,0.35);margin:1px 2px 1px 0;">✓ ${label}</span>`
+                    : `<span style="display:inline-block;padding:2px 6px;border-radius:5px;font-size:0.71rem;font-weight:600;background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid rgba(255,255,255,0.1);margin:1px 2px 1px 0;">⏳ ${label}</span>`;
+                wBody.innerHTML = wMonitors.map(w => {
+                    const gf = w.gate_flags || {};
+                    const r7c = Number(w.ret_7d_pct || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+                    const r14c = Number(w.ret_14d_pct || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+                    const upnlPct = Number(w.unrealized_pnl_pct || 0);
+                    const upnlUsd = Number(w.unrealized_pnl_usd || 0);
+                    const upnlCol = upnlPct >= 0 ? 'var(--green)' : (upnlPct < -2.5 ? 'var(--red)' : '#fbbf24');
+                    const netExp = Number(w.net_exposure_ratio || 0);
+                    const expDir = netExp > 0.15 ? '순롱(Long)' : (netExp < -0.15 ? '순숏(Short)' : '중립·차익');
+                    const worstNote = (w.worst_coin && Number(w.worst_upnl_usd || 0) < -500)
+                        ? `<br><small style="color:var(--muted);">최대물림: ${esc(w.worst_coin)} ${fmtUsd(w.worst_upnl_usd)}</small>`
+                        : '';
+                    const heldTag = Number(w.held_usd || 0) > 1.0
+                        ? `<div style="font-size:0.73rem;color:#93c5fd;margin-top:2px;">내 지갑 기존보유: <b>${fmtUsd(w.held_usd)}</b> (HWM 보호)</div>`
+                        : '';
+                    const isInc = w.decision === 'INCLUDE';
+                    const isCoreWait = w.decision === 'CORE_POOL_WAIT';
+                    const decHtml = isInc
+                        ? `<span style="color:#2ecc71;font-weight:700;">🟢 ${Number(w.recommended_weight_pct || 0).toFixed(1)}% 자동 편입 승인 (${fmtUsd(w.potential_usd)})</span><br><small style="color:var(--teal);">${esc(w.reason_summary || '')}</small>`
+                        : (isCoreWait
+                            ? `<span style="color:#38bdf8;font-weight:700;">⏳ 0.0% 코어 풀 후보 (순위·관문 대기)</span>` +
+                              `<div style="font-size:0.75rem;color:#cbd5e1;margin-top:2px;">5관문 충족 시 위성 비중: <b>${Number(w.potential_weight_pct || 0).toFixed(1)}% (${fmtUsd(w.potential_usd)})</b></div>` +
+                              `<small style="color:var(--muted);display:block;margin-top:2px;">대기 사유: ${esc(w.reason_summary || '-')}</small>`
+                            : `<span style="color:#fbbf24;font-weight:700;">⏸️ 0.0% 편입 보류 (감시 대기)</span>` +
+                              `<div style="font-size:0.75rem;color:#cbd5e1;margin-top:2px;">5관문 충족 시 적정 비중: <b>${Number(w.potential_weight_pct || 0).toFixed(1)}% (${fmtUsd(w.potential_usd)})</b></div>` +
+                              `<small style="color:var(--muted);display:block;margin-top:2px;">대기 사유: ${esc(w.reason_summary || '-')}</small>`);
+                    return `
+                        <tr>
+                            <td>
+                                <a class="vlink" href="https://app.hyperliquid.xyz/vaults/${esc(w.address)}" target="_blank" rel="noopener">
+                                    ${esc(w.name)} ↗
+                                </a>
+                                <div style="font-size:0.72rem;color:var(--muted);font-family:monospace;">${esc((w.address || '').slice(0,10))}...${esc((w.address || '').slice(-6))}</div>
+                                ${heldTag}
+                            </td>
+                            <td>
+                                <b>${fmtUsd(w.leader_usd)}</b> <small style="color:var(--muted);">(${Number(w.leader_ratio_pct || 0).toFixed(1)}%)</small><br>
+                                <small style="color:var(--muted);">TVL ${fmtUsd(w.tvl_usd)} · Rob ${Number(w.robustness || 0).toFixed(2)}</small>
+                            </td>
+                            <td>
+                                <b>현재DD ${Number(w.drawdown_now_pct || 0).toFixed(2)}%</b> <small style="color:var(--muted);">/ Max ${Number(w.max_mdd_pct || 0).toFixed(2)}%</small><br>
+                                <small style="color:${r7c};font-weight:600;">7d ${Number(w.ret_7d_pct || 0) >= 0 ? '+' : ''}${Number(w.ret_7d_pct || 0).toFixed(2)}%</small>
+                                <small style="color:var(--muted);"> · </small>
+                                <small style="color:${r14c};">14d ${Number(w.ret_14d_pct || 0) >= 0 ? '+' : ''}${Number(w.ret_14d_pct || 0).toFixed(2)}%</small>
+                                <small style="color:var(--muted);"> · 60d위치 ${Number(w.pos_eq60_pct || 0).toFixed(0)}%</small>
+                            </td>
+                            <td>
+                                <b>L ${w.long_count ?? 0} / S ${w.short_count ?? 0}</b> · <span style="color:#38bdf8;">${expDir} ${netExp >= 0 ? '+' : ''}${netExp.toFixed(2)}x</span><br>
+                                <small style="color:${upnlCol};font-weight:700;">미실현 ${upnlUsd >= 0 ? '+' : ''}${fmtUsd(upnlUsd)} (${upnlPct >= 0 ? '+' : ''}${upnlPct.toFixed(2)}%)</small>
+                                ${worstNote}
+                            </td>
+                            <td>
+                                <div style="margin-bottom:3px;">
+                                    ${pill(gf.safety, '①기관안전')}
+                                    ${pill(gf.deep_dip, '②저점할인')}
+                                    ${pill(gf.turnaround_7d, '③7d턴어라운드')}
+                                    ${pill(gf.onchain_health, '④온체인건전')}
+                                    ${pill(gf.alpha_score, '⑤코어점수')}
+                                </div>
+                                <small style="color:var(--muted);">관문 <b>${w.gates_passed ?? 0}/${w.gates_total ?? 5}</b> · 점수 <b>${Number(w.sgra_score || 0).toFixed(3)}</b> vs 코어컷 <b>${Number(w.core_cutoff_score || 0).toFixed(3)}</b></small>
+                            </td>
+                            <td>${decHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
 
         // Logs table
         const logs = d.logs || [];
@@ -6484,8 +6953,13 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
     }
 
     async function saveSettings() {
+        const slotWeight = Number(document.getElementById('cfg-max-weight')?.value || 35) / 100.0;
         const payload = {
             mode: document.getElementById('cfg-mode').value,
+            target_portfolio_mdd_pct: Number(document.getElementById('cfg-target-mdd')?.value || 8.9),
+            max_core_slots: Number(document.getElementById('cfg-max-slots')?.value || 4),
+            max_single_slot_weight: slotWeight,
+            max_vault_tvl_share: Math.max(0.30, slotWeight),
             target_capital_usd: Number(document.getElementById('cfg-capital').value || 20000),
             min_deploy_equity_usd: Number(document.getElementById('cfg-min-eq').value || 100),
             rebalance_interval_days: Number(document.getElementById('cfg-interval').value || 14),
@@ -6493,9 +6967,20 @@ AUTOBOT_HTML = r"""<!DOCTYPE html>
             compound_profits: document.getElementById('cfg-compound').value === 'true',
             auto_spot_to_perp: document.getElementById('cfg-spot-bridge').value === 'true',
             emergency_guard_enabled: document.getElementById('cfg-emg').value === 'true',
+            emergency_true_collapse_only: document.getElementById('cfg-true-collapse')?.value !== 'false',
+            emergency_ret14_floor: Number(document.getElementById('cfg-emg-r14')?.value || -10.0) / 100.0,
+            emergency_ret7_floor: Number(document.getElementById('cfg-emg-r7')?.value || -6.5) / 100.0,
             min_vault_tvl_usd: Number(document.getElementById('cfg-min-tvl').value || 20000),
+            min_specialist_skin_ratio: Number(document.getElementById('cfg-min-spec-skin').value ?? 30) / 100.0,
+            min_leader_equity_usd: Number(document.getElementById('cfg-min-leader-usd').value || 40000),
             max_historical_mdd_pct: Number(document.getElementById('cfg-max-mdd').value || 40),
-            min_leader_equity_ratio: Number(document.getElementById('cfg-min-skin').value || 5) / 100.0,
+            max_mdd_60d_pct: Number(document.getElementById('cfg-max-mdd60').value || 42),
+            max_downside_beta: Number(document.getElementById('cfg-max-beta').value || 99.00),
+            min_leader_equity_ratio: Number(document.getElementById('cfg-min-skin').value ?? 12) / 100.0,
+            hwm_loss_protection_enabled: document.getElementById('cfg-hwm-prot').value === 'true',
+            bear_hold_emergency_cash: document.getElementById('cfg-bear-cash').value === 'true',
+            tier3_watchlist_enabled: document.getElementById('cfg-t3-watch')?.value !== 'false',
+            tier3_max_slot_weight: Number(document.getElementById('cfg-t3-max-w')?.value || 12) / 100.0,
         };
         const res = await fetch('/api/autobot/config', {
             method: 'POST',

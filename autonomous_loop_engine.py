@@ -116,14 +116,14 @@ def _est_ret14(v: dict) -> float:
 
 
 class StrategySGRAPlusChampion:
-    name = "SGRA+ Quality & Support Weighted (HWM Delta)"
-    desc = "TVL>=$20k · MaxMDD<=40% · 리더지분>=5% + 신저점붕괴 차단 + 역사적 지지선·우량 가중배분"
+    name = "SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%)"
+    desc = "투트랙 고스킨(>=30%/$20k OR $40k/12%) · 핵심 4슬롯(35%) · 180d 체질개선 · 실질붕괴 비상가드"
     uses_hwm_delta = True
 
     @staticmethod
     def allocate(vaults: list, total_capital=100000.0, held_addrs=None) -> dict:
         held_norm = {a.lower() for a in (held_addrs or set())}
-        cap_ref = max(float(total_capital), 50000.0)
+        cap_ref = 50000.0
         scored = []
         for v in vaults:
             addr = str(v.get("address", "")).lower()
@@ -131,31 +131,60 @@ class StrategySGRAPlusChampion:
                 continue
             tvl = float(v.get("tvl", 0.0) or 0.0)
             skin = float(v.get("leader_equity_ratio", 0.0) or 0.0)
+            l_usd = float(v.get("leader_equity_usd", 0.0) or (tvl * skin))
+            ok_skin = (tvl >= 20000.0 and skin >= 0.30) or (tvl >= 40000.0 and l_usd >= 40000.0 and skin >= 0.12)
+            if not ok_skin:
+                continue
             rob = float(v.get("robustness_score", 0.0) or 0.0)
             dd_now = float(v.get("drawdown_now", 0.0) or 0.0)
             mdd = float(v.get("max_drawdown", 15.0) or 15.0)
             apr30 = float(v.get("apr_30d", 0.0) or 0.0)
             ret14 = _est_ret14(v)
-            if tvl < 20000.0 or mdd > 40.0 or dd_now > 38.0 or skin < 0.05 or rob < 0.22 or ret14 < -0.05:
+            pnl_arr = v.get("_pit_pnl") if len(v.get("_pit_pnl", [])) >= 15 else v.get("alltime_pnl", [])
+            pnl_last = float(pnl_arr[-1]) if (isinstance(pnl_arr, list) and pnl_arr) else float(v.get("pnl_alltime", 0.0) or 0.0)
+            if pnl_last <= 0 or rob < 0.22 or ret14 < -0.05 or dd_now > 38.0 or apr30 < -130.0:
                 continue
             if mdd < 2.2 and apr30 < 20.0 and ret14 < 0.015:
                 continue
-            if apr30 < -130.0:
+
+            mdd60, pos_eq60, mdd180, ret180 = mdd, 0.5, mdd, 0.0
+            if isinstance(pnl_arr, list) and len(pnl_arr) >= 15 and tvl >= 5000.0:
+                diffs = np.clip(np.diff(np.array(pnl_arr, dtype=float)) / tvl, -0.35, 0.35)
+                r60 = diffs[-60:] if len(diffs) >= 60 else diffs
+                eq60 = np.cumprod(1.0 + np.concatenate([[0.0], r60]))
+                pk60 = np.maximum.accumulate(eq60)
+                mdd60 = float(np.max((pk60 - eq60) / np.maximum(pk60, 1e-9))) * 100.0
+                mn60, mx60 = float(np.min(eq60)), float(np.max(eq60))
+                pos_eq60 = (float(eq60[-1]) - mn60) / (mx60 - mn60) if (mx60 - mn60) > 1e-6 else 0.5
+                r180 = diffs[-180:] if len(diffs) >= 180 else diffs
+                eq180 = np.cumprod(1.0 + np.concatenate([[0.0], r180]))
+                pk180 = np.maximum.accumulate(eq180)
+                mdd180 = float(np.max((pk180 - eq180) / np.maximum(pk180, 1e-9))) * 100.0
+                ret180 = float(eq180[-1] - 1.0)
+
+            is_ref = (mdd > 40.0 and len(pnl_arr) >= 90 and mdd180 <= 25.0 and ret180 > 0.0)
+            if (mdd > 40.0 and not is_ref) or mdd60 > 42.0:
                 continue
+            eff_mdd = mdd180 if is_ref else mdd
             shp = float(np.clip(float(v.get("sharpe_ratio", 0.0) or 0.0), -20.0, 50.0))
-            underval = float(np.clip(dd_now / max(mdd, 5.0), 0.0, 1.0))
-            sc = rob * 0.30 + (shp / 50.0) * 0.20 + underval * 0.20 + min(skin / 0.40, 1.0) * 0.30
+            underval = 0.65 * float(np.clip(dd_now / max(eff_mdd, 5.0), 0.0, 1.0)) + 0.35 * (1.0 - float(np.clip(pos_eq60, 0.0, 1.0)))
+            skin_term = max(
+                min(skin / 0.40, 1.0),
+                0.85 * min(math.log10(max(l_usd, 10000.0) / 10000.0) / 1.5, 1.0) if l_usd >= 40000.0 else 0.0,
+            )
+            sc = rob * 0.30 + (shp / 50.0) * 0.20 + underval * 0.20 + skin_term * 0.30
             vc = dict(v)
             vc["_sgra"] = sc
-            vc["_eff_dd"] = max(0.5 * mdd + 0.5 * dd_now, 7.0)
+            vc["_rob"] = rob
+            vc["_eff_dd"] = max(0.5 * eff_mdd + 0.5 * dd_now, 7.0)
             scored.append((sc, vc))
 
         scored.sort(key=lambda x: x[0], reverse=True)
-        keep_set = {v["address"] for _, v in scored[:8]}
-        sel = [v for _, v in scored if v["address"] in held_norm and v["address"] in keep_set][:6]
+        keep_set = {v["address"] for _, v in scored[:6]}
+        sel = [v for _, v in scored if v["address"] in held_norm and v["address"] in keep_set][:4]
         sel_set = {v["address"] for v in sel}
         for _, v in scored:
-            if len(sel) >= 6:
+            if len(sel) >= 4:
                 break
             if v["address"] not in sel_set:
                 sel.append(v)
@@ -163,10 +192,10 @@ class StrategySGRAPlusChampion:
         if not sel:
             return {}
 
-        caps = np.array([min(0.25, (0.30 * float(v.get("tvl", 0.0) or 0.0)) / cap_ref) for v in sel], dtype=float)
-        raw_w = np.array([max(v["_sgra"], 0.05) / math.sqrt(v["_eff_dd"]) for v in sel], dtype=float)
+        caps = np.array([min(0.35, (0.35 * float(v.get("tvl", 0.0) or 0.0)) / cap_ref) for v in sel], dtype=float)
+        raw_w = np.array([max(0.05, v["_rob"]) / math.sqrt(v["_eff_dd"]) for v in sel], dtype=float)
         w = raw_w / np.sum(raw_w) * min(1.0, float(np.sum(caps)))
-        for _ in range(8):
+        for _ in range(12):
             over = w > caps + 1e-9
             if not np.any(over):
                 break

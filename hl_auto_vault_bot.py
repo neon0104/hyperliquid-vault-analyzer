@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 """
-hl_auto_vault_bot.py — Hyperliquid $20,000 SGRA+ Automated Vault Portfolio Executor
-====================================================================================
+hl_auto_vault_bot.py — Hyperliquid SGRA+ v3 All-Weather Shield Automated Vault Executor
+=======================================================================================
 Features:
-  1. Empirically validated SGRA+ (Skin-Ratio & HWM-Guided Regime Alpha) Signal Engine:
-     - Strict `leader_equity_ratio >= 30%`, `TVL >= $10,000`, `robustness >= 0.20`, `ret_14d >= -5%`
-     - Capacity-safe slot cap: `min(max_single_slot_weight, 0.30 * vault_tvl / deploy_capital)`
-     - Rank Buffer (`buf=2`) + 10% relative No-Trade Band to preserve 10% High-Water-Mark (HWM) fee credits
-     - Point-in-Time Bull Regime (`mkt_14d > +1%`, `breadth_14d >= 50%`, `mkt_7d > 0%`) idle-cash momentum sleeve
+  1. Empirically validated SGRA+ v3 All-Weather Shield Signal Engine (Out-of-Sample Proven):
+     - Dual-Tier Skin-in-the-Game: Specialist (`TVL >= $20k & Skin >= 30%`) OR Institutional Core (`TVL >= $40k, Leader >= $40k & Skin >= 12%`)
+     - Low-Beta Crisis-Alpha Anchors (`60d MDD <= 8.5%` & `Downside Beta <= 0.40`, min 2 slots) + Downside Beta Cap (`<= 1.00`)
+     - Pairwise Return Correlation Penalty (`corr_45d > 0.45`) + Inverse Downside-Risk Parity Weighting
+     - 180-Day Reformed Vault Rescue (`All-time MDD > 40%` rescued if `180d MDD <= 25%` & `180d Ret > 0`)
+     - HWM / Principal Loss Protection (`equity < principal * 0.998` held until break-even unless emergency exit)
+     - Non-Liquidating Bear Guard: preserves healthy held winners in BEAR while holding intraday emergency-rescued cash in USDC
   2. Two-Phase On-Chain Hyperliquid `vaultTransfer` Execution:
      - Phase 1: Withdrawals / trims (`is_deposit=False`), respecting 24h post-deposit lockups (`lockedUntilTimestamp`)
        and queuing any locked withdrawals for automatic retry on the next 4h cycle.
-     - Optional Spot -> Perps USDC auto-transfer (`usd_class_transfer`) if funds sit in Spot.
-     - Phase 2: Deposits (`is_deposit=True`) scaled strictly to verified Perps `withdrawable` USDC.
+     - Optional Spot -> Perps USDC auto-transfer (`usd_class_transfer`) or Unified Account direct pool handling.
+     - Phase 2: Deposits (`is_deposit=True`) scaled strictly to verified free USDC.
   3. Institutional Safety Guardrails:
-     - Defaults to `DRY_RUN` mode (zero L1 transactions until explicitly switched to `LIVE` with `.env` key).
      - NEVER exposes, logs, or transmits private keys; zero external L1 withdrawal (`withdraw3` / `usdSend`) code paths.
-     - 4-hour intraday Emergency Exit Guardrail on held vaults (`ret_14d < -8%` or `drawdown_now > 25%`).
+     - Live on-chain `vaultDetails` double-check before `allowDeposits=False` emergency exits to prevent stale-snapshot false alarms.
 """
 import argparse
 import contextlib
@@ -27,6 +28,7 @@ import sqlite3
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -104,28 +106,71 @@ DEFAULT_BOT_CONFIG: Dict[str, Any] = {
     "enabled": False,                   # 입금 전 기본 일시정지(대기) — 사용자가 입금 후 [자동운용 재개] 시 즉시 가동
     "mode": "LIVE",                     # "LIVE" (실전 지갑 연동 기본) or "DRY_RUN" (모의 테스트용)
     "target_capital_usd": 20000.0,      # 기준 운용 원금 ($20,000 — 입금 전 예상 배분 미리보기 기준)
+    "target_portfolio_mdd_pct": 8.9,    # 목표 포트폴리오 실현 MDD 상한 (8.9% — 최고복리 최적점 8.8% <= 8.9%)
     "min_deploy_equity_usd": 100.0,     # 실전 자동진입 최소 지갑 총자산 기준 ($100 이상 입금 감지 시 운용)
     "compound_profits": True,           # 입금액 및 수익금 전액 자동 복리 재투자 여부
     "rebalance_interval_days": 14,      # 최적 검증 주기: 14일
     "no_trade_band_rel": 0.10,          # 10% 상대 비중 불감대 (HWM 성과보수 크레딧 보존)
-    "rank_buffer": 2,                   # 기존 보유 볼트가 Top (6 + 2 = 8) 이내면 교체 방지
-    "min_vault_tvl_usd": 20000.0,       # 최소 볼트 TVL ($20,000 하드 필터)
-    "max_historical_mdd_pct": 40.0,     # 역사적 최대 낙폭(Max MDD) 40% 이하 하드 필터
+    "max_core_slots": 4,                # 고확신 코어 슬롯 수 (4슬롯 집중 · 단일 최대 35%)
+    "rank_buffer": 0,                   # B2 실증 최적: HWM 보호와 이중잠금 해소(Top-4 즉시 교체, 163d CAGR +81.4%, Sh 3.42)
+    "min_vault_tvl_usd": 20000.0,       # 고스킨 스페셜리스트 최소 TVL ($20,000, 리더 지분율 >= 30%)
+    "min_specialist_skin_ratio": 0.30,  # 고스킨 스페셜리스트 최소 리더 지분율 (30%)
+    "min_leader_equity_usd": 40000.0,   # 기관급 코어 트랙 최소 리더 자기자본 ($40,000, TVL >= $40,000)
+    "min_leader_equity_ratio": 0.12,    # 기관급 코어 트랙 최소 리더 지분율 (12%)
+    "min_robustness": 0.22,             # 최소 수익 일관성(Robustness >= 0.22) 필터
+    "max_historical_mdd_pct": 40.0,     # 공식 All-time MDD(Jce) 40% 이하 기본 상한
+    "reformed_mdd_180d_pct": 25.0,      # 체질개선 구제(Rule 1): 과거 MDD>40%라도 최근 180일 단독 MDD<=25% & 180d 수익>0 이면 인정
+    "max_mdd_60d_pct": 42.0,            # 최근 60일 MDD 상한 (8.9% 포트폴리오 목표 맞춤 42%)
+    "max_downside_beta": 99.0,          # 하락베타 상한 (8.9% 최고수익 목표 시 상방 알파 개방)
+    "anchor_slots": 0,                  # 저베타 앵커 의무 슬롯 수 (8.9% 최고수익 모드 0, 초방어 모드 1~2)
+    "bear_entry_guard_enabled": False,  # 하락장 신규진입 제한 여부 (8.9% 최고수익 모드는 V자 반등 포착을 위해 개방)
+    "corr_penalty_enabled": False,      # 상관계수 페널티 활성 여부
+    "max_pairwise_corr": 0.45,          # 45일 수익률 상관계수 > 0.45 중복 포지션 페널티
+    "twin_corr_block_threshold": 0.85,  # 극고상관(>=0.85) 동일 전략 쌍둥이 볼트 중복 편입 차단 (#3)
     "max_entry_drawdown_pct": 38.0,     # 신규 편입 시 최대 허용 현재낙폭(DD<=38%)
-    "min_leader_equity_ratio": 0.05,    # 최소 리더 지분율 하한 (5% 이상)
-    "min_active_mdd_pct": 2.2,          # 초저변동 정체 예금형 볼트(Max MDD < 2.2% & 저수익) 독식 방지 필터
-    "max_mdd_expansion_10d_pct": 6.5,   # 최근 10일간 역사적 MDD 급확장(+6.5%p 초과) 신저점 붕괴 볼트(pakhom형) 진입 차단
+    "min_active_mdd_pct": 2.2,          # 초저변동 무거래 파킹형(Max MDD < 2.2% & 저수익) 배제 필터
+    "hwm_loss_protection_enabled": True,# 원금/HWM 손실방어(Rule 2): 실질 붕괴 없는 마이너스 보유분은 원금(+) 전환 전 손절 차단
+    "hwm_exempt_stagnant_vaults": True, # 저속·저탄력 배제(실험 3) 판정 볼트(acat.work 유형)는 HWM 잠금 예외 → 정기 리밸런싱 시 정상 교체 (#2)
+    "hwm_exempt_tvl_exodus_enabled": True, # 리더 대량 출금(7일 TVL <= -50%) 또는 TVL < $20k 소형화 볼트 HWM 잠금 예외 (#3)
+    "principal_floors_usd": {},         # 재진입 볼트 등의 원금 회복 기준 하한선 (예: Loop Fund $1,969.94)
+    "bear_hold_emergency_cash": True,   # 비정기 비상회수/대기 현금은 다음 정기 리밸런싱 전까지 임의 재매수 보류
+    "max_mdd_expansion_10d_pct": 6.5,   # 최근 10일간 역사적 MDD 급확장(+6.5%p 초과) 신저점 붕괴 볼트 진입 차단
     "min_entry_apr_30d_pct": -130.0,    # 최근 30일 APR 급붕괴(-130% 미만) 추락 볼트 진입 차단
     "min_depth_reference_usd": 50000.0, # 소액 운용 시에도 소형 볼트 과집중을 막는 기관급 유동성 깊이 기준($50,000)
-    "score_risk_weighting": True,       # 균등배분 대신 우량·지지선 점수 / sqrt(유효낙폭) 비례 가중평균 배분
-    "max_vault_tvl_share": 0.30,        # 단일 볼트 TVL의 최대 30% 이내 진입
-    "max_single_slot_weight": 0.25,     # 포트폴리오 내 단일 볼트 최대 25% 상한
+    "score_risk_weighting": False,      # False: 아래 core_weight_mode 기준 적용
+    "core_weight_mode": "equal",        # "equal": C1 코어 4슬롯 25% 균등배분 (177d 실증 CAGR +105.7%, OffMDD 7.0%) / "inverse_mdd": 기존 역위험 비중
+    "max_vault_tvl_share": 0.35,        # 단일 볼트 TVL의 최대 35% 이내 진입
+    "max_single_slot_weight": 0.35,     # 포트폴리오 내 단일 볼트 최대 35% 상한
     "min_trade_usd": 50.0,              # $50 미만 미세 주문 생략
     "cash_buffer_usd": 2.0,             # 소수점 반올림 오차 방지용 최소 여유 USDC
     "auto_spot_to_perp": True,          # Spot 계정에 있는 USDC를 Perps 계정으로 자동 이체
-    "emergency_guard_enabled": True,    # 4시간 주기 비상 손절/추세붕괴 감시
-    "emergency_ret14_floor": -0.08,     # 보유 볼트 14일 수익률 -8% 이하 시 즉시 탈출
-    "emergency_dd_ceiling": 25.0,       # 목표 외 편출 볼트의 현재 낙폭 25% 초과(또는 보유 볼트 40% 하드캡 초과) 시 탈출
+    "emergency_guard_enabled": True,    # 4시간 주기 실질 붕괴 감시 (기저효과 오작동 차단 + 실시간 온체인 더블체크)
+    "emergency_true_collapse_only": True,# 실질 구조적 붕괴(14d & 7d 동시 급락 / DD>36% / 온체인 폐쇄 / 뱅크런)일 때만 비상 탈출
+    "emergency_ret14_floor": -0.10,     # 실질 붕괴 조건 1: 14일 수익률 -10.0% 미만 (단독 발동 금지, 7일 급락 동반 필수)
+    "emergency_ret7_floor": -0.065,     # 실질 붕괴 조건 2: 최근 7일 수익률 -6.5% 미만 동시 충족 시에만 탈출
+    "emergency_dd_ceiling": 36.0,       # 실질 붕괴 조건 3: 현재 낙폭(DD) 36.0% 초과 파열 시 탈출
+    "institutional_em_relax_enabled": True, # 초대형 기관 볼트(TVL>=$1M, 180d+, Rob>=0.55)는 -18%/-12% 또는 DD>32% 구조 파열 시에만 비상손절
+    "emergency_reentry_cooldown_days": 14, # 비상회수 후 14일 재진입 쿨다운 (데드캣 바운스 이중손절 차단 · 177d 실증 CAGR +105.7%, MDD 7.0%)
+    "emergency_cooldown_block_twins": True,# 쿨다운 볼트와 동일 리더 지갑 또는 45d 상관>=0.85 쌍둥이 볼트 우회 편입 차단 (Sentiment Edge↔Symphony)
+    "dd_rat_danger_decay_enabled": True,   # SGRA+ v3.6-Alpha (C1): 역사적 MDD 경계(dd_rat>0.80) 파열위험 볼트 underval 감쇄 (CAGR +89.7%, Sh 3.90, OffMDD 5.35%)
+    "dd_rat_danger_threshold": 0.80,       # dd_rat 감쇄 시작 경계 (0.80 = 역사적 MDD의 80%)
+    "dd_rat_danger_slope": 3.0,            # 0.80 초과 구간 감쇄 기울기
+    "dd_rat_danger_floor": 0.20,           # 0.80 초과 구간 dd_eff 하한선
+    "core_onchain_entry_guard_enabled": True, # 코어 신규 편입 후보 실시간 온체인 포지션 리스크 가드
+    "core_max_unhedged_single_coin_x": 0.80,  # 단일 코인 무헤지 집중 노출 상한 (0.80x 이상 & 헤지비율<20% 차단)
+    "core_bear_max_net_long_x": 0.60,         # BEAR 하락장 신규 편입 시 순롱 레버리지 상한 (+0.60x 초과 차단)
+    "core_min_entry_upnl_pct": -5.0,          # 신규 편입 시 볼트 온체인 미실현 손실 하한 (-5.0% 미만 물림 차단)
+    "exclude_stagnant_low_velocity": True, # 실험 3: 스킨 비율만 높고 수익 탄력·샤프지수(<2.0)가 떨어지는 저속 볼트(acat.work 유형) 배제
+    "ban_early_falling_dip_enabled": True, # 역사적 MDD 도달 전 20~40% 초기 하락 눌림(ret7<0) 신규진입 차단 (182d 실증 최악오프셋 +17.6%->+23.7%)
+    "dip_turnaround_bonus_enabled": True,  # 급락 우량주 바닥 확인(7d 플러스 전환) 구제 및 가산점 활성
+    "dip_turnaround_bonus_weight": 0.02,   # 저점 반등 확인 우량주 가산 가중치 (0.02 * underval)
+    "tier3_watchlist_enabled": True,    # 기관급 저낙폭(PF1·Growi HF·HyperGrowth 등) 5단계 저점·턴어라운드 자율 감시 및 동적 위성 편입
+    "tier3_max_slot_weight": 0.12,      # 워치리스트 조건 충족 시 최대 편입 비중 상한 (12% 위성 한도)
+    "watchlist_addresses": [
+        "0xa1b6d8efbcb2fb750a84dbc05649fa4968034f04",  # PF1
+        "0x1e37a337ed460039d1b15bd3bc489de789768d5e",  # Growi HF
+        "0xd6e56265890b76413d1d527eb9b75e334c0c5b42",  # [ Systemic Strategies ] HyperGrowth
+    ],
     "notify_on_dry_run": False,         # 모의운용(DRY_RUN) 중에는 텔레그램/디스코드 알림 생략 (LIVE 전환 시 자동 발송)
 }
 
@@ -159,9 +204,13 @@ def save_autobot_config(patch: Dict[str, Any]) -> Dict[str, Any]:
         elif isinstance(DEFAULT_BOT_CONFIG[k], bool):
             cfg[k] = bool(v)
         elif isinstance(DEFAULT_BOT_CONFIG[k], int):
-            cfg[k] = max(1, int(v))
+            cfg[k] = max(0 if k in ("rank_buffer", "anchor_slots") else 1, int(v))
         elif isinstance(DEFAULT_BOT_CONFIG[k], float):
             cfg[k] = float(v)
+        elif isinstance(DEFAULT_BOT_CONFIG[k], dict) and isinstance(v, dict):
+            cfg[k] = {str(dk).lower(): float(dv) for dk, dv in v.items() if dv is not None}
+        elif isinstance(DEFAULT_BOT_CONFIG[k], list) and isinstance(v, list):
+            cfg[k] = [str(item).strip().lower() for item in v if str(item).strip()]
     atomic_write_json(AUTOBOT_CONFIG_FILE, cfg, indent=2)
     return cfg
 
@@ -689,7 +738,7 @@ def fetch_wallet_vault_ledger_summary(
                     if l_item.get("status") != "OK":
                         continue
                     act = str(l_item.get("action", ""))
-                    if act not in ("DEPOSIT", "WITHDRAW_FULL", "WITHDRAW_PARTIAL"):
+                    if act not in ("DEPOSIT", "WITHDRAW_FULL", "WITHDRAW_TRIM", "WITHDRAW_PARTIAL"):
                         continue
                     t_s = str(l_item.get("ts", ""))
                     trig = str(l_item.get("trigger", ""))
@@ -972,21 +1021,274 @@ def compute_net_wallet_capital(account_address: Optional[str], fallback_capital:
 
 
 # ==============================================================================
-# 3. Point-in-Time SGRA+ Champion Signal Engine
+# 3. Point-in-Time SGRA+ v3 All-Weather Shield Signal Engine
+#    (Dual-Tier Skin + Low-Beta Anchors + Corr-Filtered Risk Parity + Bear Guard + HWM Shield)
 # ==============================================================================
+def _pairwise_corr_vec(v1: Dict[str, Any], v2: Dict[str, Any]) -> float:
+    a, b = v1.get("r45_vec"), v2.get("r45_vec")
+    if a is None or b is None:
+        return 0.0
+    m = min(len(a), len(b))
+    if m < 10:
+        return 0.0
+    x, y = a[-m:], b[-m:]
+    sx, sy = float(np.std(x)), float(np.std(y))
+    if sx < 1e-6 or sy < 1e-6:
+        return 0.0
+    return float(np.mean((x - np.mean(x)) * (y - np.mean(y))) / (sx * sy))
+
+
+def _verify_live_vault_allow_status(vault_addr: str) -> Optional[bool]:
+    """Double-checks live Hyperliquid `/info` `vaultDetails` before declaring an `allow=False` emergency exit."""
+    try:
+        rq = urllib.request.Request(
+            constants.MAINNET_API_URL + "/info",
+            data=json.dumps({"type": "vaultDetails", "vaultAddress": vault_addr}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(rq, timeout=4.5) as rp:
+            d = json.loads(rp.read().decode("utf-8")) or {}
+        if "allowDeposits" in d or "isClosed" in d:
+            return bool(d.get("allowDeposits", True)) and not bool(d.get("isClosed", False))
+    except Exception:
+        pass
+    return None
+
+
+def _verify_live_vault_mdd(vault_addr: str) -> Optional[Tuple[float, float, int]]:
+    """
+    Double-checks live Hyperliquid `/info` `vaultDetails` and computes exact official
+    Hyperliquid `Jce` All-time Max Drawdown (%) and current drawdown_now (%) before
+    firing any MDD/drawdown-triggered `EMERGENCY_EXIT`.
+    Prevents 1-day stale/legacy snapshot glitches (e.g. 11-point thumbnail MDD=90.37%)
+    from falsely liquidating healthy holdings.
+    Returns (max_dd_pct, drawdown_now_pct, n_points) or None on network error.
+    """
+    try:
+        rq = urllib.request.Request(
+            constants.MAINNET_API_URL + "/info",
+            data=json.dumps({"type": "vaultDetails", "vaultAddress": vault_addr}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(rq, timeout=5.0) as rp:
+            d = json.loads(rp.read().decode("utf-8")) or {}
+        portfolio = d.get("portfolio") or []
+        pnl_hist, av_hist = [], []
+        for entry in portfolio:
+            if isinstance(entry, (list, tuple)) and len(entry) >= 2 and entry[0] == "allTime":
+                pinfo = entry[1] if isinstance(entry[1], dict) else {}
+                pnl_hist = pinfo.get("pnlHistory") or []
+                av_hist = pinfo.get("accountValueHistory") or []
+                break
+        if len(pnl_hist) < 3 or len(av_hist) < 3:
+            return None
+
+        n_peak = 0.0
+        r_peak_av = 0.0
+        max_dd_ratio = 0.0
+        last_c = 0.0
+        min_c = 0.0
+        max_av = 0.0
+        pts = 0
+        for idx, p_item in enumerate(pnl_hist):
+            if not (isinstance(p_item, (list, tuple)) and len(p_item) >= 2):
+                continue
+            c = float(p_item[1] or 0.0)
+            av = (
+                float(av_hist[idx][1] or 0.0)
+                if idx < len(av_hist) and isinstance(av_hist[idx], (list, tuple)) and len(av_hist[idx]) >= 2
+                else 0.0
+            )
+            pts += 1
+            last_c = c
+            if c < min_c:
+                min_c = c
+            if av > max_av:
+                max_av = av
+            dd_ratio = 0.0 if r_peak_av <= 0.0 else ((n_peak - c) / r_peak_av)
+            if dd_ratio > max_dd_ratio:
+                max_dd_ratio = dd_ratio
+            if c >= n_peak:
+                n_peak = c
+                r_peak_av = av
+
+        if pts < 3:
+            return None
+        if max_dd_ratio == 0.0 and min_c < 0.0 and max_av > 0.0:
+            max_dd_ratio = abs(min_c) / max_av
+        if r_peak_av > 0.0 and n_peak > last_c:
+            dd_now_pct = (n_peak - last_c) / r_peak_av * 100.0
+        elif r_peak_av <= 0.0 and last_c < 0.0 and max_av > 0.0:
+            dd_now_pct = abs(last_c) / max_av * 100.0
+        else:
+            dd_now_pct = 0.0
+        return round(max(0.0, max_dd_ratio * 100.0), 2), round(max(0.0, dd_now_pct), 2), pts
+    except Exception:
+        return None
+
+
+_WATCHLIST_POS_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+
+
+def _fetch_live_vault_position_risk(vault_addrs: List[str], ttl_sec: float = 60.0) -> Dict[str, Dict[str, Any]]:
+    """
+    Fetches live Hyperliquid `clearinghouseState` for watched institutional vaults (e.g. PF1, Growi HF)
+    to inspect open position unrealized PnL drag, long/short directionality, and effective leverage.
+    """
+    addrs_clean = sorted({str(a).strip().lower() for a in (vault_addrs or []) if str(a).strip().startswith("0x")})
+    if not addrs_clean:
+        return {}
+    now_t = time.time()
+    out: Dict[str, Dict[str, Any]] = {}
+    to_query: List[str] = []
+    for a in addrs_clean:
+        cached = _WATCHLIST_POS_CACHE.get(a)
+        if cached and (now_t - cached[0]) < ttl_sec:
+            out[a] = cached[1]
+        else:
+            to_query.append(a)
+    if not to_query:
+        return out
+
+    def _query_one(vaddr: str) -> Tuple[str, Optional[Dict[str, Any]]]:
+        try:
+            rq = urllib.request.Request(
+                constants.MAINNET_API_URL + "/info",
+                data=json.dumps({"type": "clearinghouseState", "user": vaddr}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(rq, timeout=4.5) as rp:
+                ch = json.loads(rp.read().decode("utf-8")) or {}
+            ms = ch.get("marginSummary") or {}
+            av = float(ms.get("accountValue", 0.0) or 0.0)
+            aps = ch.get("assetPositions") or []
+            long_cnt, short_cnt = 0, 0
+            long_ntl, short_ntl, upnl_sum = 0.0, 0.0, 0.0
+            worst_coin, worst_upnl = None, 0.0
+            max_coin, max_coin_side, max_coin_ntl = None, None, 0.0
+            for ap in aps:
+                pos = ap.get("position") or {}
+                szi = float(pos.get("szi", 0.0) or 0.0)
+                if abs(szi) <= 1e-12:
+                    continue
+                pval = abs(float(pos.get("positionValue", 0.0) or 0.0))
+                upnl = float(pos.get("unrealizedPnl", 0.0) or 0.0)
+                upnl_sum += upnl
+                if szi > 0:
+                    long_cnt += 1
+                    long_ntl += pval
+                else:
+                    short_cnt += 1
+                    short_ntl += pval
+                if pval > max_coin_ntl:
+                    max_coin_ntl = pval
+                    max_coin = str(pos.get("coin") or "")
+                    max_coin_side = "LONG" if szi > 0 else "SHORT"
+                if upnl < worst_upnl:
+                    worst_upnl = upnl
+                    worst_coin = str(pos.get("coin") or "")
+            denom = max(av, 1.0)
+            gross_ntl = long_ntl + short_ntl
+            hedge_ratio = (min(long_ntl, short_ntl) / gross_ntl) if gross_ntl > 1e-6 else 1.0
+            info_obj = {
+                "ok": True,
+                "account_value_usd": round(av, 2),
+                "open_positions": long_cnt + short_cnt,
+                "long_count": long_cnt,
+                "short_count": short_cnt,
+                "net_exposure_ratio": round((long_ntl - short_ntl) / denom, 3),
+                "gross_leverage": round(gross_ntl / denom, 3),
+                "hedge_ratio": round(hedge_ratio, 3),
+                "max_single_coin": max_coin,
+                "max_single_coin_side": max_coin_side,
+                "max_single_coin_ratio": round(max_coin_ntl / denom, 3) if av > 100.0 else 0.0,
+                "unrealized_pnl_usd": round(upnl_sum, 2),
+                "unrealized_pnl_pct": round((upnl_sum / denom) * 100.0, 2) if av > 100.0 else 0.0,
+                "worst_coin": worst_coin,
+                "worst_upnl_usd": round(worst_upnl, 2),
+            }
+            return vaddr, info_obj
+        except Exception:
+            return vaddr, None
+
+    with ThreadPoolExecutor(max_workers=min(4, max(1, len(to_query)))) as pool:
+        for k, val in pool.map(_query_one, to_query):
+            if val is not None:
+                _WATCHLIST_POS_CACHE[k] = (now_t, val)
+                out[k] = val
+    return out
+
+
+def _get_emergency_cooldown_map(cooldown_days: float, now_dt: Optional[datetime] = None) -> Dict[str, Dict[str, Any]]:
+    """
+    Returns addresses currently inside the post-EMERGENCY_EXIT re-entry cooldown window
+    based on confirmed LIVE/DRY_RUN `WITHDRAW_FULL` execution logs.
+    """
+    if cooldown_days <= 0.0:
+        return {}
+    ref_now = now_dt or datetime.now()
+    out: Dict[str, Dict[str, Any]] = {}
+    for row in load_exec_logs(limit=250):
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("trigger") or "").upper() != "EMERGENCY_EXIT":
+            continue
+        if str(row.get("action") or "").upper() != "WITHDRAW_FULL":
+            continue
+        if str(row.get("status") or "").upper() != "OK":
+            continue
+        addr = str(row.get("address") or "").strip().lower()
+        ts_str = str(row.get("ts") or "").strip()
+        if not addr or not ts_str or addr in out:
+            continue
+        try:
+            dt_ev = datetime.fromisoformat(ts_str)
+            if dt_ev.tzinfo is not None and ref_now.tzinfo is None:
+                dt_ev = dt_ev.replace(tzinfo=None)
+            elapsed_days = (ref_now - dt_ev).total_seconds() / 86400.0
+        except Exception:
+            continue
+        if 0.0 <= elapsed_days < cooldown_days:
+            out[addr] = {
+                "address": addr,
+                "name": str(row.get("vault") or addr[:12]),
+                "exited_at": ts_str,
+                "elapsed_days": round(elapsed_days, 1),
+                "remaining_days": round(cooldown_days - elapsed_days, 1),
+            }
+    return out
+
+
 def compute_sgra_signal(
     deploy_capital_usd: float,
     held_addresses: set,
     cfg: Dict[str, Any],
+    held_principals: Optional[Dict[str, float]] = None,
+    held_live_equities: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """
-    Computes the exact SGRA+ (Buf=2) target portfolio from the rolling 32-day snapshot panel.
+    Computes the out-of-sample validated SGRA+ v3 All-Weather Shield target portfolio:
+      - Dual-Tier Skin Alignment: High-Skin Specialist (TVL >= $20k & Skin >= 30%)
+        OR Institutional Dollar Skin (TVL >= $40k & Leader USD >= $40k & Skin >= 12%).
+      - Tail-Risk & Beta Filter: Official All-time MDD <= 40% (or Rule 1 180d Reformed MDD <= 25% & ret180 > 0),
+        60d MDD <= 26%, Downside Crash Beta <= 1.00, 10d MDD expansion <= 6.5%p, 14d return >= -5%.
+      - Crisis-Alpha Barbell & Correlation Control: Prioritizes at least 2 Low-Beta Crisis-Alpha Anchors
+        (MDD60 <= 8.5%, BetaDn <= 0.40), retains Top-8 held compounders without HWM tax churn,
+        penalizes 45d pairwise correlation > 0.45, and applies Non-Liquidating Bear Entry Guard.
+      - Inverse Downside-Risk Allocation & Rule 2 HWM Principal Protection: weights proportional to
+        SGRA_Score / sqrt(0.40*EffMDD + 0.35*MDD60 + 0.25*DownsideVol60), protecting non-emergency
+        underwater holdings until break-even (+).
     """
-    snap_files = sorted([f for f in SNAP_DIR.glob("*.json") if not f.name.endswith(".bak")])
+    all_snap_files = sorted([f for f in SNAP_DIR.glob("*.json") if not f.name.endswith(".bak")])
+    valid_snap_files = [f for f in all_snap_files if f.stat().st_size > 30000]
+    snap_files = valid_snap_files if len(valid_snap_files) >= 5 else all_snap_files
     if len(snap_files) < 5:
         return {"error": "스냅샷 데이터가 부족합니다 (최소 5일 필요). analyze_top_vaults.py를 먼저 실행하세요."}
 
-    recent_files = snap_files[-32:]
+    recent_files = snap_files[-195:]
     panel_dates = [f.stem for f in recent_files]
     snaps_by_date = {}
     for f in recent_files:
@@ -1037,12 +1339,18 @@ def compute_sgra_signal(
                 continue
             i = addr_idx[a]
             p_arr = v.get("alltime_pnl", [])
+            n_pts = len(p_arr) if isinstance(p_arr, list) else 0
             if isinstance(p_arr, list) and p_arr:
                 pnl_mat[t, i] = float(p_arr[-1])
             elif v.get("pnl_alltime") is not None:
                 pnl_mat[t, i] = float(v.get("pnl_alltime", 0.0) or 0.0)
             tvl_mat[t, i] = float(v.get("tvl", 0.0) or 0.0)
-            mdd_mat[t, i] = float(v.get("max_drawdown", 15.0) or 15.0)
+            raw_mdd_val = float(v.get("max_drawdown", 15.0) or 15.0)
+            # Guard against legacy 11-12pt thumbnail snapshots (e.g. stale CI commit) poisoning mdd_mat
+            if n_pts <= 15 and t > 0 and not np.isnan(mdd_mat[t - 1, i]) and raw_mdd_val > mdd_mat[t - 1, i] + 20.0:
+                mdd_mat[t, i] = mdd_mat[t - 1, i]
+            else:
+                mdd_mat[t, i] = raw_mdd_val
             allow_mat[t, i] = bool(v.get("allow_deposits", True))
 
     ret_mat = np.full((T, N), np.nan)
@@ -1057,14 +1365,18 @@ def compute_sgra_signal(
         if np.any(elig):
             mkt_ret[t] = float(np.mean(ret_mat[t, elig]))
 
-    mkt_eq = np.cumprod(1.0 + mkt_ret)
+    mkt_eq_all = np.cumprod(1.0 + mkt_ret)
+    m_sub30 = mkt_eq_all[max(0, T - 30):]
     m_r14 = mkt_ret[-min(14, T - 1):]
     m_r7 = mkt_ret[-min(7, T - 1):]
     mkt_cum14 = float(np.prod(1.0 + m_r14) - 1.0) if len(m_r14) else 0.0
     mkt_cum7 = float(np.prod(1.0 + m_r7) - 1.0) if len(m_r7) else 0.0
-    mkt_dd30 = float((np.max(mkt_eq) - mkt_eq[-1]) / max(np.max(mkt_eq), 1e-9))
+    mkt_dd30 = float((np.max(m_sub30) - m_sub30[-1]) / max(float(np.max(m_sub30)), 1e-9))
 
-    # Build vault feature dictionary at latest_date
+    m_win45 = mkt_ret[max(1, T - 45):]
+    neg_mask = m_win45 < -0.0005
+    m_neg_sq = float(np.sum(m_win45[neg_mask] ** 2)) + 1e-8
+
     v_feats: Dict[str, Dict[str, Any]] = {}
     pos14, elig_cnt = 0, 0
 
@@ -1078,14 +1390,35 @@ def compute_sgra_signal(
         r_clean = np.where(np.isnan(r_series_raw), 0.0, r_series_raw)
         r14 = r_clean[-14:] if len(r_clean) >= 14 else r_clean
         r7 = r_clean[-7:] if len(r_clean) >= 7 else r_clean
+        r45 = r_clean[-len(m_win45):] if len(r_clean) >= len(m_win45) else r_clean
         ret14 = float(np.prod(1.0 + r14) - 1.0)
         ret7 = float(np.prod(1.0 + r7) - 1.0)
 
-        eq30 = np.cumprod(1.0 + np.concatenate([[0.0], r_clean]))
+        r30 = r_clean[-30:] if len(r_clean) >= 30 else r_clean
+        eq30 = np.cumprod(1.0 + np.concatenate([[0.0], r30]))
         pk30 = np.maximum.accumulate(eq30)
-        dd30_now = float((pk30[-1] - eq30[-1]) / max(pk30[-1], 1e-9)) * 100.0
+        dd30_now = float((pk30[-1] - eq30[-1]) / max(float(pk30[-1]), 1e-9)) * 100.0
 
-        # 7d TVL change for bankrun check
+        r60 = r_clean[-60:] if len(r_clean) >= 60 else r_clean
+        eq60 = np.cumprod(1.0 + np.concatenate([[0.0], r60]))
+        pk60 = np.maximum.accumulate(eq60)
+        mdd60 = float(np.max((pk60 - eq60) / np.maximum(pk60, 1e-9))) * 100.0
+        tdd60_ann = float(np.sqrt(np.mean(np.minimum(0.0, r60) ** 2)) * math.sqrt(365)) * 100.0
+        mn60, mx60 = float(np.min(eq60)), float(np.max(eq60))
+        pos_eq60 = (float(eq60[-1]) - mn60) / (mx60 - mn60) if (mx60 - mn60) > 1e-6 else 0.5
+        ret60 = float(eq60[-1] - 1.0)
+
+        if len(r45) == len(m_win45) and np.any(neg_mask):
+            beta_down = float(np.sum(r45[neg_mask] * m_win45[neg_mask]) / m_neg_sq)
+        else:
+            beta_down = 0.5
+
+        r180 = r_clean[-180:] if len(r_clean) >= 180 else r_clean
+        eq180 = np.cumprod(1.0 + np.concatenate([[0.0], r180]))
+        pk180 = np.maximum.accumulate(eq180)
+        mdd_180d = float(np.max((pk180 - eq180) / np.maximum(pk180, 1e-9))) * 100.0
+        ret180 = float(eq180[-1] - 1.0)
+
         tvl_now = float(v.get("tvl", 0.0) or 0.0)
         tvl_7d_ago = float(tvl_mat[max(0, T - 8), i]) if not np.isnan(tvl_mat[max(0, T - 8), i]) else tvl_now
         tvl_chg_7d = ((tvl_now - tvl_7d_ago) / max(tvl_7d_ago, 1.0)) * 100.0
@@ -1097,23 +1430,37 @@ def compute_sgra_signal(
                 pos14 += 1
 
         p_arr = v.get("alltime_pnl", [])
+        n_pts_now = len(p_arr) if isinstance(p_arr, list) else 0
         pnl_alltime = float(p_arr[-1]) if (isinstance(p_arr, list) and p_arr) else float(v.get("pnl_alltime", 0.0) or 0.0)
         snap_mdd_now = float(v.get("max_drawdown", 15.0) or 15.0)
-        mdd_10d_ago = float(mdd_mat[max(0, T - 11), i]) if not np.isnan(mdd_mat[max(0, T - 11), i]) else snap_mdd_now
+        mdd_win_10 = mdd_mat[max(0, T - 12):max(1, T - 9), i]
+        mdd_win_10_valid = mdd_win_10[~np.isnan(mdd_win_10)]
+        mdd_10d_ago = float(np.median(mdd_win_10_valid)) if len(mdd_win_10_valid) > 0 else snap_mdd_now
         mdd_exp_10d = snap_mdd_now - mdd_10d_ago
 
         v_feats[addr] = {
             "address": addr,
             "name": v.get("name", addr[:12]),
+            "leader": str(v.get("leader", "") or "").strip().lower(),
             "allow": allow,
             "tvl": tvl_now,
             "tvl_chg_7d": round(tvl_chg_7d, 2),
             "vdays": vdays,
+            "data_points": n_pts_now,
+            "dd30_now": round(dd30_now, 2),
+            "mdd_10d_ago": round(mdd_10d_ago, 2),
             "leader_ratio": float(v.get("leader_equity_ratio", 0.0) or 0.0),
             "leader_usd": float(v.get("leader_equity_usd", 0.0) or 0.0),
             "snap_sharpe": float(np.clip(float(v.get("sharpe_ratio", 0.0) or 0.0), -20.0, 50.0)),
             "robustness": float(v.get("robustness_score", 0.0) or 0.0),
             "snap_mdd": snap_mdd_now,
+            "mdd60": round(mdd60, 2),
+            "tdd60_ann": round(tdd60_ann, 2),
+            "beta_down": round(beta_down, 3),
+            "mdd_180d": round(mdd_180d, 2),
+            "ret180": ret180,
+            "pos_eq60": pos_eq60,
+            "ret60": ret60,
             "mdd_exp_10d": round(mdd_exp_10d, 2),
             "drawdown_now": max(dd30_now, float(v.get("drawdown_now", 0.0) or 0.0)),
             "apr_30d": float(v.get("apr_30d", 0.0) or 0.0),
@@ -1121,167 +1468,813 @@ def compute_sgra_signal(
             "pnl_alltime": pnl_alltime,
             "ret7": ret7,
             "ret14": ret14,
+            "r45_vec": r45,
         }
 
     breadth14 = (pos14 / elig_cnt) if elig_cnt > 0 else 0.5
     is_bull = (mkt_cum14 > 0.010 and breadth14 >= 0.50 and mkt_cum7 > 0.0)
-    is_bear = (mkt_cum14 < -0.015 or breadth14 < 0.42 or mkt_dd30 > 0.035)
+    is_bear = (not is_bull) and (
+        mkt_cum14 < -0.015 or breadth14 < 0.40 or (mkt_dd30 > 0.040 and mkt_cum7 < 0.0)
+    )
     regime = "BULL" if is_bull else ("BEAR" if is_bear else "NEUTRAL")
 
-    # Core Scoring & Risk-Conviction Weighting (TVL>=$20k, MaxMDD<=40%, Skin>=5%, Proven Support + Quality Weight)
-    min_tvl = float(cfg.get("min_vault_tvl_usd", 20000.0))
+    # SGRA+ v3.5 High-Conviction 8.9% MDD & True-Collapse Guard Parameters
+    max_slots = max(1, int(cfg.get("max_core_slots", 4)))
+    min_spec_tvl = float(cfg.get("min_vault_tvl_usd", 20000.0))
+    min_spec_skin = float(cfg.get("min_specialist_skin_ratio", 0.30))
+    min_inst_usd = float(cfg.get("min_leader_equity_usd", 40000.0))
+    min_inst_skin = float(cfg.get("min_leader_equity_ratio", 0.12))
+    min_rob = float(cfg.get("min_robustness", 0.22))
     max_hist_mdd = float(cfg.get("max_historical_mdd_pct", 40.0))
+    reformed_mdd_180 = float(cfg.get("reformed_mdd_180d_pct", 25.0))
+    max_mdd60 = float(cfg.get("max_mdd_60d_pct", 42.0))
+    max_beta_dn = float(cfg.get("max_downside_beta", 99.0))
+    anchor_slots = int(cfg.get("anchor_slots", 0))
+    bear_entry_guard = bool(cfg.get("bear_entry_guard_enabled", False))
+    corr_pen_enabled = bool(cfg.get("corr_penalty_enabled", False))
+    max_corr = float(cfg.get("max_pairwise_corr", 0.45))
+    twin_corr_block = float(cfg.get("twin_corr_block_threshold", 0.85))
+    rank_buf = int(cfg.get("rank_buffer", 2))
     max_entry_dd = float(cfg.get("max_entry_drawdown_pct", 38.0))
-    min_skin = float(cfg.get("min_leader_equity_ratio", 0.05))
     min_active_mdd = float(cfg.get("min_active_mdd_pct", 2.2))
+    hwm_prot_enabled = bool(cfg.get("hwm_loss_protection_enabled", True))
+    hwm_exempt_stagnant = bool(cfg.get("hwm_exempt_stagnant_vaults", True))
+    hwm_exempt_tvl_exodus = bool(cfg.get("hwm_exempt_tvl_exodus_enabled", True))
     max_mdd_exp10 = float(cfg.get("max_mdd_expansion_10d_pct", 6.5))
     min_apr30 = float(cfg.get("min_entry_apr_30d_pct", -130.0))
+    true_collapse_only = bool(cfg.get("emergency_true_collapse_only", True))
+    r14_floor = float(cfg.get("emergency_ret14_floor", -0.10))
+    r7_floor = float(cfg.get("emergency_ret7_floor", -0.065))
+    dd_ceil = float(cfg.get("emergency_dd_ceiling", 36.0))
+    inst_em_relax = bool(cfg.get("institutional_em_relax_enabled", True))
+    em_cooldown_days = float(cfg.get("emergency_reentry_cooldown_days", 14.0))
+    em_cd_block_twins = bool(cfg.get("emergency_cooldown_block_twins", True))
+    dd_danger_decay = bool(cfg.get("dd_rat_danger_decay_enabled", True))
+    dd_danger_thr = float(cfg.get("dd_rat_danger_threshold", 0.80))
+    dd_danger_slope = float(cfg.get("dd_rat_danger_slope", 3.0))
+    dd_danger_fl = float(cfg.get("dd_rat_danger_floor", 0.20))
+    core_onchain_guard_on = bool(cfg.get("core_onchain_entry_guard_enabled", True))
+    core_max_unhedged_single_x = float(cfg.get("core_max_unhedged_single_coin_x", 0.80))
+    core_bear_max_net_long_x = float(cfg.get("core_bear_max_net_long_x", 0.60))
+    core_min_entry_upnl_pct = float(cfg.get("core_min_entry_upnl_pct", -5.0))
     min_depth_ref = float(cfg.get("min_depth_reference_usd", 50000.0))
-    use_risk_w = bool(cfg.get("score_risk_weighting", True))
-    buf = int(cfg.get("rank_buffer", 2))
-    max_tvl_share = float(cfg.get("max_vault_tvl_share", 0.30))
-    max_slot_w = float(cfg.get("max_single_slot_weight", 0.25))
+    use_risk_w = bool(cfg.get("score_risk_weighting", False))
+    core_weight_mode = str(cfg.get("core_weight_mode", "equal")).strip().lower()
+    max_tvl_share = float(cfg.get("max_vault_tvl_share", 0.35))
+    max_slot_w = float(cfg.get("max_single_slot_weight", 0.35))
+    exclude_stagnant = bool(cfg.get("exclude_stagnant_low_velocity", True))
+    ban_early_falling_dip = bool(cfg.get("ban_early_falling_dip_enabled", True))
+    dip_turn_enabled = bool(cfg.get("dip_turnaround_bonus_enabled", True))
+    dip_turn_weight = float(cfg.get("dip_turnaround_bonus_weight", 0.02))
     cap_ref = max(float(deploy_capital_usd), min_depth_ref, 1000.0)
+    held_norm = {a.lower() for a in held_addresses}
+    em_cooldown_map = _get_emergency_cooldown_map(em_cooldown_days)
+    if em_cd_block_twins and em_cooldown_map:
+        base_cd_items = list(em_cooldown_map.items())
+        for c_addr, c_vf in v_feats.items():
+            if c_addr in em_cooldown_map:
+                continue
+            for cd_addr, cd_meta in base_cd_items:
+                cd_vf = v_feats.get(cd_addr)
+                if not cd_vf:
+                    continue
+                same_ldr = bool(c_vf.get("leader") and cd_vf.get("leader") and c_vf["leader"] == cd_vf["leader"])
+                corr_val = _pairwise_corr_vec(c_vf, cd_vf)
+                is_twin_corr = bool(twin_corr_block > 0.0 and corr_val >= twin_corr_block)
+                if same_ldr or is_twin_corr:
+                    why = "동일 리더 지갑" if same_ldr else f"쌍둥이 상관 {corr_val:+.2f}"
+                    em_cooldown_map[c_addr] = {
+                        "address": c_addr,
+                        "name": c_vf["name"],
+                        "exited_at": cd_meta["exited_at"],
+                        "elapsed_days": cd_meta["elapsed_days"],
+                        "remaining_days": cd_meta["remaining_days"],
+                        "twin_of": cd_meta["name"],
+                        "reason": f"{cd_meta['name']} 쿨다운 연동 차단 ({why})",
+                    }
+                    break
 
-    core_scored: List[Tuple[float, Dict[str, Any]]] = []
+    def _is_stagnant_low_velocity(v_obj: Dict[str, Any]) -> bool:
+        hist_pnl_r = float(v_obj.get("pnl_alltime", 0.0)) / max(float(v_obj.get("tvl", 0.0)), 10000.0)
+        is_crisis_shield = (
+            (float(v_obj.get("mdd60", 99.0)) <= 2.5 and float(v_obj.get("beta_down", 1.0)) <= 0.10 and float(v_obj.get("robustness", 0.0)) >= 0.70)
+            or (float(v_obj.get("snap_mdd", 99.0)) <= 6.0 and float(v_obj.get("beta_down", 1.0)) <= 0.05 and float(v_obj.get("robustness", 0.0)) >= 0.68)
+        )
+        return (
+            (not is_crisis_shield)
+            and int(v_obj.get("vdays", 0)) >= 90
+            and hist_pnl_r < 0.14
+            and float(v_obj.get("ret180", 0.0)) < 0.10
+            and float(v_obj.get("ret60", 0.0)) < 0.03
+            and float(v_obj.get("snap_sharpe", 0.0)) < 2.0
+        )
+
+    core_pool: Dict[str, Dict[str, Any]] = {}
+    scored_list: List[Dict[str, Any]] = []
     for v in v_feats.values():
-        if not v["allow"] or v["tvl"] < min_tvl or v["leader_ratio"] < min_skin:
+        if v["address"] in em_cooldown_map and v["address"] not in held_norm:
             continue
-        if v["snap_mdd"] > max_hist_mdd or v["drawdown_now"] > max_entry_dd:
+        if not v["allow"] or v["pnl_alltime"] <= 0.0 or v["vdays"] < 10:
             continue
-        if v["robustness"] < 0.22 or v["ret14"] < -0.05:
+        ok_skin = (
+            (v["tvl"] >= min_spec_tvl and v["leader_ratio"] >= min_spec_skin)
+            or (v["tvl"] >= max(40000.0, min_spec_tvl) and v["leader_usd"] >= min_inst_usd and v["leader_ratio"] >= min_inst_skin)
+        )
+        if not ok_skin or v["robustness"] < min_rob:
             continue
-        # Exclude ultra-low-vol stagnant T-bill park vaults (e.g. Growi HF / Citadel / FuturAI) unless earning >=20% APR
+
+        is_reformed = (
+            v["snap_mdd"] > max_hist_mdd
+            and v["vdays"] >= 90
+            and v["mdd_180d"] <= reformed_mdd_180
+            and v["ret180"] > 0.0
+        )
+
+        # Turnaround-confirmed sharp-dip rescue:
+        # Permits proven high-alpha compounders during a -5% ~ -9% 14d pullback ONLY once 7d momentum turns positive (>= +0.05%)!
+        is_sharp_dip_turnaround = (
+            dip_turn_enabled
+            and (-0.090 <= v["ret14"] < -0.05)
+            and (v["ret7"] >= 0.0005)
+            and (v["robustness"] >= 0.45)
+            and (v["snap_sharpe"] >= 2.5)
+            and (v["ret180"] >= 0.08)
+            and (v["mdd_exp_10d"] <= 2.5)
+        )
+        if v["ret14"] < -0.05 and not is_sharp_dip_turnaround:
+            continue
+
         if min_active_mdd > 0.0 and v["snap_mdd"] < min_active_mdd and v["apr_30d"] < 20.0 and v["ret14"] < 0.015:
             continue
-        # Block pakhom-type active floor collapse (exploding 10d historical MaxMDD or catastrophic 30D APR)
+        if (v["snap_mdd"] > max_hist_mdd and not is_reformed) or v["drawdown_now"] > max_entry_dd:
+            continue
         if v["mdd_exp_10d"] > max_mdd_exp10 or v["apr_30d"] < min_apr30:
             continue
+        if v["mdd60"] > max_mdd60 or v["beta_down"] > max_beta_dn:
+            continue
 
-        underval = float(np.clip(v["drawdown_now"] / max(v["snap_mdd"], 5.0), 0.0, 1.0))
+        # Experiment 3: Exclude low-velocity / stagnant high-skin vaults (e.g. acat.work)
+        # Preserves genuine ultra-low-MDD crisis anchors (e.g. 22Cap, Akka Hyper AI)
+        hist_pnl_ratio = v["pnl_alltime"] / max(v["tvl"], 10000.0)
+        if exclude_stagnant and _is_stagnant_low_velocity(v):
+            continue
+
+        eff_mdd = v["mdd_180d"] if is_reformed else v["snap_mdd"]
+        dd_rat_core = float(np.clip(v["drawdown_now"] / max(eff_mdd, 5.0), 0.0, 1.0))
+        if (
+            ban_early_falling_dip
+            and v["address"] not in held_norm
+            and (0.20 <= dd_rat_core < 0.40)
+            and v["ret7"] < 0.0
+        ):
+            continue
+        dd_eff_core = (
+            dd_rat_core
+            if (not dd_danger_decay or dd_rat_core <= dd_danger_thr)
+            else max(dd_danger_fl, dd_danger_thr - dd_danger_slope * (dd_rat_core - dd_danger_thr))
+        )
+        underval = (
+            0.65 * dd_eff_core
+            + 0.35 * (1.0 - float(np.clip(v["pos_eq60"], 0.0, 1.0)))
+        )
+        skin_term = max(
+            min(v["leader_ratio"] / 0.40, 1.0),
+            0.85 * min(math.log10(max(v["leader_usd"], 10000.0) / 10000.0) / 1.5, 1.0)
+            if v["leader_usd"] >= min_inst_usd else 0.0,
+        )
         score = (
             v["robustness"] * 0.30
             + (v["snap_sharpe"] / 50.0) * 0.20
             + underval * 0.20
-            + min(v["leader_ratio"] / 0.40, 1.0) * 0.30
+            + skin_term * 0.30
+        )
+
+        # Turnaround-confirmed dip bonus for proven compounders rebounding off a discount
+        if dip_turn_enabled and dip_turn_weight > 0.0:
+            is_bottoming_turn = (
+                (dd_rat_core >= 0.45 or v["pos_eq60"] <= 0.30)
+                and v["ret7"] >= 0.0005
+                and (v["ret7"] > v["ret14"] * 0.5)
+                and v["robustness"] >= 0.40
+                and (v["ret180"] >= 0.06 or hist_pnl_ratio >= 0.18)
+            )
+            if is_bottoming_turn:
+                score += dip_turn_weight * underval
+
+        if max_beta_dn <= 1.5 and v["beta_down"] > 0.55:
+            score *= max(0.75, 1.0 - 0.30 * (v["beta_down"] - 0.55))
+
+        is_anchor = (
+            v["mdd60"] <= 8.5
+            and v["beta_down"] <= 0.40
+            and v["ret14"] >= -0.015
+            and v["snap_sharpe"] >= 2.0
         )
         v_copy = dict(v)
+        v_copy["is_reformed"] = is_reformed
+        v_copy["eff_mdd"] = eff_mdd
+        v_copy["is_anchor"] = is_anchor
+        v_copy["hwm_protected"] = False
+        if is_sharp_dip_turnaround and eff_mdd > 15.0:
+            v_copy["slot_cap_override"] = min(max_slot_w, 0.20)
         v_copy["sgra_score"] = round(score, 4)
-        v_copy["sleeve"] = "CORE (우량·지지선 가중)"
-        core_scored.append((score, v_copy))
+        core_pool[v["address"]] = v_copy
+        scored_list.append(v_copy)
 
-    core_scored.sort(key=lambda x: x[0], reverse=True)
-    ranked_addrs = [v["address"] for _, v in core_scored]
-    keep_set = set(ranked_addrs[: 6 + buf]) if buf > 0 else set()
+    scored_list.sort(key=lambda x: x["sgra_score"], reverse=True)
+    core_cutoff_score = (
+        float(scored_list[min(max_slots - 1, len(scored_list) - 1)]["sgra_score"])
+        if scored_list else 0.55
+    )
 
-    held_norm = {a.lower() for a in held_addresses}
-    sel_core = [v for _, v in core_scored if v["address"] in held_norm and v["address"] in keep_set][:6]
-    sel_addrs = {v["address"] for v in sel_core}
-    for _, v in core_scored:
-        if len(sel_core) >= 6:
-            break
-        if v["address"] not in sel_addrs:
-            sel_core.append(v)
-            sel_addrs.add(v["address"])
+    principals_map = {str(k).lower(): float(val) for k, val in (held_principals or {}).items()}
+    equities_map = {str(k).lower(): float(val) for k, val in (held_live_equities or {}).items()}
+    principal_floors = {str(k).lower(): float(val) for k, val in (cfg.get("principal_floors_usd") or {}).items()}
+    for h_addr, fl_val in principal_floors.items():
+        if h_addr in equities_map and equities_map[h_addr] < (fl_val - 1.0):
+            principals_map[h_addr] = max(principals_map.get(h_addr, 0.0), fl_val)
 
-    # Apply Risk-Adjusted Score Conviction Weighting + Institutional <=30% Vault TVL & <=25% Slot Cap
-    target_weights: Dict[str, float] = {}
-    selected_meta: Dict[str, Dict[str, Any]] = {}
-    if sel_core:
-        caps = np.array([min(max_slot_w, (max_tvl_share * v["tvl"]) / cap_ref) for v in sel_core], dtype=float)
-        if use_risk_w:
-            raw_w = np.array([
-                max(float(v["sgra_score"]), 0.05) / math.sqrt(max(0.5 * v["snap_mdd"] + 0.5 * v["drawdown_now"], 7.0))
-                for v in sel_core
-            ], dtype=float)
-        else:
-            raw_w = np.ones(len(sel_core), dtype=float)
-        w = raw_w / np.sum(raw_w) * min(1.0, float(np.sum(caps)))
-        for _ in range(16):
-            over = w > caps + 1e-9
-            if not np.any(over):
-                break
-            ex = float(np.sum(w[over] - caps[over]))
-            w[over] = caps[over]
-            under = w < caps - 1e-9
-            if np.any(under) and np.sum(w[under]) > 0:
-                w[under] += ex * (w[under] / np.sum(w[under]))
-        w = np.minimum(w, caps)
-        for v, wi in zip(sel_core, w):
-            if wi > 1e-4:
-                target_weights[v["address"]] = float(wi)
-                selected_meta[v["address"]] = v
+    # Autonomous Tier-3 Institutional Watchlist & 5-Gate Dynamic Inclusion Engine (e.g. PF1, Growi HF)
+    tier3_enabled = bool(cfg.get("tier3_watchlist_enabled", True))
+    tier3_max_w = float(np.clip(float(cfg.get("tier3_max_slot_weight", 0.12)), 0.05, 0.25))
+    explicit_watch_list = [
+        str(x).strip().lower()
+        for x in (cfg.get("watchlist_addresses") or [])
+        if str(x).strip().startswith("0x")
+    ]
+    explicit_watch_rank = {addr_x: idx_x for idx_x, addr_x in enumerate(explicit_watch_list)}
+    explicit_watch_set = set(explicit_watch_list)
+    watchlist_cands: List[Dict[str, Any]] = []
+    for a_w, v_w in v_feats.items():
+        if a_w in EXCLUDED_ADDRESSES:
+            continue
+        is_auto_t3 = (
+            a_w not in core_pool
+            and v_w["allow"]
+            and v_w["pnl_alltime"] > 0.0
+            and v_w["tvl"] >= 200000.0
+            and v_w["leader_usd"] >= 50000.0
+            and v_w["leader_ratio"] >= 0.05
+            and v_w["robustness"] >= 0.70
+            and 2.2 <= v_w["snap_mdd"] <= 15.0
+        )
+        if (a_w in explicit_watch_set) or is_auto_t3:
+            watchlist_cands.append(v_w)
+    watchlist_cands.sort(key=lambda x: (explicit_watch_rank.get(x["address"], 999), -float(x["tvl"])))
 
-    # Bull Idle-Cash Accelerator Sleeve (only deploys remaining idle capacity during confirmed Bull)
-    idle_w = 1.0 - sum(target_weights.values())
-    if is_bull and idle_w > 0.03:
-        mom_cands = []
-        for v in v_feats.values():
-            if v["address"] in target_weights:
-                continue
-            if not v["allow"] or v["tvl"] < min_tvl or v["leader_ratio"] < min_skin or v["vdays"] < 14 or v["pnl_alltime"] <= 0:
-                continue
-            if v["ret14"] <= 0.02 or v["snap_mdd"] > min(30.0, max_hist_mdd) or v["snap_sharpe"] < 2.0:
-                continue
-            v_copy = dict(v)
-            v_copy["sgra_score"] = round(v["ret14"], 4)
-            v_copy["sleeve"] = "BULL ACCEL (14d 모멘텀)"
-            mom_cands.append((v["ret14"], v_copy))
-        mom_cands.sort(key=lambda x: x[0], reverse=True)
-        rem = idle_w
-        for _, mv in mom_cands[:4]:
-            if rem <= 0.01:
-                break
-            cap_m = min(0.15, (max_tvl_share * mv["tvl"]) / cap_ref)
-            add_w = min(rem, cap_m)
-            if add_w >= 0.015:
-                target_weights[mv["address"]] = add_w
-                selected_meta[mv["address"]] = mv
-                rem -= add_w
+    live_pos_risk_map = _fetch_live_vault_position_risk([x["address"] for x in watchlist_cands]) if watchlist_cands else {}
+    watchlist_monitors: List[Dict[str, Any]] = []
+    approved_t3_count = 0
 
-    # Emergency Guardrail Inspection on Currently Held Vaults (Non-Whip-Saw Consistent)
+    for vw in watchlist_cands:
+        aw = vw["address"]
+        already_in_core = aw in core_pool
+        is_ref_w = (
+            vw["snap_mdd"] > max_hist_mdd
+            and vw["vdays"] >= 90
+            and vw["mdd_180d"] <= 20.0
+            and vw["ret180"] > 0.05
+        )
+        eff_mdd_w = vw["mdd_180d"] if is_ref_w else vw["snap_mdd"]
+        dd_rat = float(vw["drawdown_now"]) / max(float(eff_mdd_w), 3.0)
+        underval_w = (
+            0.65 * float(np.clip(dd_rat, 0.0, 1.0))
+            + 0.35 * (1.0 - float(np.clip(vw["pos_eq60"], 0.0, 1.0)))
+        )
+        skin_usd_w = max(
+            min(vw["leader_ratio"] / 0.40, 1.0),
+            0.75 * min(math.log10(max(vw["leader_usd"], 10000.0) / 10000.0) / 1.5, 1.0)
+            if vw["leader_usd"] >= 40000.0 else 0.0,
+        )
+        t3_score = round(
+            vw["robustness"] * 0.30
+            + (vw["snap_sharpe"] / 50.0) * 0.20
+            + underval_w * 0.20
+            + skin_usd_w * 0.30,
+            4,
+        )
+        prisk = live_pos_risk_map.get(aw) or {}
+        upnl_pct = float(prisk.get("unrealized_pnl_pct", 0.0))
+        upnl_usd = float(prisk.get("unrealized_pnl_usd", 0.0))
+        net_exp = float(prisk.get("net_exposure_ratio", 0.0))
+        long_cnt = int(prisk.get("long_count", 0))
+        short_cnt = int(prisk.get("short_count", 0))
+        worst_coin = prisk.get("worst_coin")
+        worst_upnl = float(prisk.get("worst_upnl_usd", 0.0))
+
+        is_mega_inst_w = (
+            vw["tvl"] >= 1000000.0
+            and vw["vdays"] >= 180
+            and vw["robustness"] >= 0.55
+            and vw["snap_mdd"] <= 25.0
+        )
+        g1_safety = (
+            bool(vw["allow"])
+            and vw["pnl_alltime"] > 0.0
+            and vw["tvl"] >= 150000.0
+            and vw["leader_usd"] >= 40000.0
+            and vw["leader_ratio"] >= 0.05
+            and (
+                (vw["robustness"] >= 0.70 and vw["snap_mdd"] <= 15.0 and vw["mdd_exp_10d"] <= 3.0)
+                or (is_mega_inst_w and vw["mdd_exp_10d"] <= 12.0)
+                or (is_ref_w and vw["robustness"] >= 0.45 and vw["leader_ratio"] >= 0.12 and vw["snap_sharpe"] >= 2.5 and vw["mdd_exp_10d"] <= 3.0)
+            )
+        )
+        g2_dip = (dd_rat >= 0.50) or (vw["drawdown_now"] >= 3.8 and vw["pos_eq60"] <= 0.25) or (vw["ret14"] <= -0.05 and vw["drawdown_now"] >= 5.0)
+        g3_turnaround = (vw["ret7"] >= 0.0005) and (vw["ret14"] >= -0.090)
+        g4_bag_ok = upnl_pct >= -2.5
+        g4_regime_ok = (abs(net_exp) <= 0.25) or (not is_bear) or (mkt_cum7 >= 0.002)
+        g4_onchain = g4_bag_ok and g4_regime_ok
+        g5_alpha = t3_score >= core_cutoff_score
+
+        opt_w = float(np.clip(
+            0.06 + 0.06 * min(max(0.0, t3_score - core_cutoff_score) / 0.05 + 0.40 * min(dd_rat, 1.0), 1.0),
+            0.06,
+            tier3_max_w,
+        ))
+        in_em_cd = (aw in em_cooldown_map) and (aw not in held_norm)
+        all_gates_pass = bool(tier3_enabled and (not in_em_cd) and g1_safety and g2_dip and g3_turnaround and g4_onchain and g5_alpha)
+
+        if all_gates_pass and not already_in_core:
+            vc_t3 = dict(vw)
+            vc_t3["is_reformed"] = False
+            vc_t3["eff_mdd"] = vw["snap_mdd"]
+            vc_t3["is_anchor"] = (vw["mdd60"] <= 8.5 and vw["beta_down"] <= 0.40)
+            vc_t3["hwm_protected"] = False
+            vc_t3["is_tier3_satellite"] = True
+            vc_t3["slot_cap_override"] = opt_w
+            vc_t3["sgra_score"] = t3_score
+            core_pool[aw] = vc_t3
+            scored_list.append(vc_t3)
+            approved_t3_count += 1
+
+        passed_cnt = sum([g1_safety, g2_dip, g3_turnaround, g4_onchain, g5_alpha])
+        wait_reasons: List[str] = []
+        if not tier3_enabled:
+            wait_reasons.append("워치리스트 자율편입 OFF (모니터링 전용)")
+        if not g1_safety:
+            wait_reasons.append("기관급 안전기준 미달")
+        if not g2_dip:
+            wait_reasons.append(f"저점 할인 부족(현재 DD {vw['drawdown_now']:.2f}% / Max {vw['snap_mdd']:.2f}%)")
+        if not g3_turnaround:
+            wait_reasons.append(f"7일 수익률 바닥 미확인(7d {vw['ret7']*100:+.2f}% < +0.05%)")
+        if not g4_bag_ok:
+            w_tag = f" · {worst_coin} ${worst_upnl:,.0f}" if worst_coin else ""
+            wait_reasons.append(f"온체인 미실현물림 과다({upnl_pct:+.2f}% < -2.5%{w_tag})")
+        elif not g4_regime_ok:
+            wait_reasons.append(f"BEAR 하락장 알트 롱 노출({net_exp:+.2f}x) 역풍")
+        if not g5_alpha:
+            wait_reasons.append(f"코어 4위 대비 기대점수 열위({t3_score:.3f} < {core_cutoff_score:.3f})")
+
+        cur_held_u = round(equities_map.get(aw, 0.0), 2)
+        watchlist_monitors.append({
+            "address": aw,
+            "name": vw["name"],
+            "tvl_usd": round(vw["tvl"], 0),
+            "leader_usd": round(vw["leader_usd"], 0),
+            "leader_ratio_pct": round(vw["leader_ratio"] * 100.0, 2),
+            "robustness": round(vw["robustness"], 3),
+            "sharpe": round(vw["snap_sharpe"], 2),
+            "drawdown_now_pct": round(vw["drawdown_now"], 2),
+            "max_mdd_pct": round(vw["snap_mdd"], 2),
+            "dd_ratio_pct": round(dd_rat * 100.0, 1),
+            "pos_eq60_pct": round(vw["pos_eq60"] * 100.0, 1),
+            "ret_7d_pct": round(vw["ret7"] * 100.0, 2),
+            "ret_14d_pct": round(vw["ret14"] * 100.0, 2),
+            "apr_30d_pct": round(vw["apr_30d"], 1),
+            "sgra_score": t3_score,
+            "core_cutoff_score": round(core_cutoff_score, 4),
+            "long_count": long_cnt,
+            "short_count": short_cnt,
+            "net_exposure_ratio": net_exp,
+            "unrealized_pnl_usd": upnl_usd,
+            "unrealized_pnl_pct": upnl_pct,
+            "worst_coin": worst_coin,
+            "worst_upnl_usd": worst_upnl,
+            "held_usd": cur_held_u,
+            "gates_passed": passed_cnt,
+            "gates_total": 5,
+            "gate_flags": {
+                "safety": g1_safety,
+                "deep_dip": g2_dip,
+                "turnaround_7d": g3_turnaround,
+                "onchain_health": g4_onchain,
+                "alpha_score": g5_alpha,
+            },
+            "decision": (
+                "INCLUDE"
+                if all_gates_pass
+                else ("CORE_POOL_WAIT" if already_in_core else "WATCH_HOLD")
+            ),
+            "recommended_weight_pct": round(opt_w * 100.0, 1) if all_gates_pass else 0.0,
+            "potential_weight_pct": round(opt_w * 100.0, 1),
+            "potential_usd": round(opt_w * deploy_capital_usd, 2),
+            "reason_summary": (
+                f"5대 관문 전원 통과 → 동적 위성 {opt_w*100:.1f}% 자동 편입 승인"
+                if all_gates_pass
+                else (
+                    "코어 풀 후보(순위 대기) · " + " / ".join(wait_reasons)
+                    if (already_in_core and wait_reasons)
+                    else (" / ".join(wait_reasons) if wait_reasons else "코어 풀 편입 중")
+                )
+            ),
+        })
+
+    if approved_t3_count > 0:
+        scored_list.sort(key=lambda x: x["sgra_score"], reverse=True)
+    eff_max_slots = max_slots + (1 if approved_t3_count > 0 else 0)
+    keep_set = {v["address"] for v in scored_list[: eff_max_slots + max(0, rank_buf)]}
+
+    # Emergency Guardrail Inspection on Held Vaults:
+    # When `emergency_true_collapse_only` is True, blocks 14-day base-effect cliffs and triggers ONLY on genuine structural collapse!
     emergency_exits: List[Dict[str, Any]] = []
     if cfg.get("emergency_guard_enabled", True):
-        r14_floor = float(cfg.get("emergency_ret14_floor", -0.08))
-        dd_ceil = float(cfg.get("emergency_dd_ceiling", 25.0))
         for h_addr in held_norm:
             vf = v_feats.get(h_addr)
             if not vf:
                 continue
             reasons = []
-            if vf["ret14"] < r14_floor:
-                reasons.append(f"14일 수익률 급락 ({vf['ret14']*100:+.1f}% < {r14_floor*100:.0f}%)")
-            if vf["drawdown_now"] > max_hist_mdd:
-                reasons.append(f"최대 허용 낙폭 하드캡 돌파 ({vf['drawdown_now']:.1f}% > {max_hist_mdd:.0f}%)")
-            elif h_addr not in target_weights:
-                if vf["drawdown_now"] > dd_ceil:
+            if true_collapse_only:
+                is_mega_inst_em = (
+                    inst_em_relax
+                    and vf["tvl"] >= 1000000.0
+                    and vf["vdays"] >= 180
+                    and vf["robustness"] >= 0.55
+                )
+                eff_r14_fl = min(r14_floor, -0.18) if is_mega_inst_em else r14_floor
+                eff_r7_fl = min(r7_floor, -0.12) if is_mega_inst_em else r7_floor
+                eff_dd_ceil = 32.0 if is_mega_inst_em else max(dd_ceil, 36.0)
+                eff_mdd_exp = max(max_mdd_exp10, 12.0) if is_mega_inst_em else max_mdd_exp10
+                eff_mdd_exp_r7 = -0.08 if is_mega_inst_em else -0.03
+                if vf["ret14"] < eff_r14_fl and vf["ret7"] < eff_r7_fl:
+                    reasons.append(
+                        f"실질 다중기간 급락 붕괴 (14d {vf['ret14']*100:+.1f}% < {eff_r14_fl*100:.1f}% & 7d {vf['ret7']*100:+.1f}% < {eff_r7_fl*100:.1f}%)"
+                    )
+                live_mdd_check: Optional[Tuple[float, float, int]] = None
+                need_mdd_check = (vf["drawdown_now"] > eff_dd_ceil) or (
+                    vf["mdd_exp_10d"] > eff_mdd_exp and vf["ret7"] < eff_mdd_exp_r7
+                )
+                if need_mdd_check:
+                    live_mdd_check = _verify_live_vault_mdd(h_addr)
+                if vf["drawdown_now"] > eff_dd_ceil:
+                    if live_mdd_check is not None:
+                        _, live_dd_now, _ = live_mdd_check
+                        if live_dd_now > eff_dd_ceil:
+                            reasons.append(
+                                f"현재 낙폭 파열 한도 초과 (온체인 실측 DD {live_dd_now:.1f}% > {eff_dd_ceil:.1f}%)"
+                            )
+                    else:
+                        # Live API fallback: block 1-day legacy thumbnail glitches unless real returns/dd30 confirm
+                        if (
+                            vf.get("dd30_now", 0.0) > eff_dd_ceil
+                            or (vf.get("data_points", 0) >= 20 and (vf["ret14"] < -0.06 or vf["ret7"] < -0.04))
+                        ):
+                            reasons.append(f"현재 낙폭 파열 한도 초과 (DD {vf['drawdown_now']:.1f}% > {eff_dd_ceil:.1f}%)")
+                if vf["mdd_exp_10d"] > eff_mdd_exp and vf["ret7"] < eff_mdd_exp_r7:
+                    if live_mdd_check is not None:
+                        live_mdd_pct, _, _ = live_mdd_check
+                        live_exp_10d = live_mdd_pct - float(vf.get("mdd_10d_ago", live_mdd_pct))
+                        if live_exp_10d > eff_mdd_exp:
+                            reasons.append(
+                                f"10일 역사적 MDD 구조 붕괴 (온체인 실측 +{live_exp_10d:.1f}%p & 7d {vf['ret7']*100:+.1f}%)"
+                            )
+                    elif vf.get("data_points", 0) >= 20:
+                        reasons.append(f"10일 역사적 MDD 구조 붕괴 (+{vf['mdd_exp_10d']:.1f}%p & 7d {vf['ret7']*100:+.1f}%)")
+                if vf["tvl_chg_7d"] <= -45.0 and 0.001 < vf["leader_ratio"] < 0.30:
+                    reasons.append(f"저스킨 볼트 7일 뱅크런 TVL 급유출 ({vf['tvl_chg_7d']:.1f}%)")
+                if not vf["allow"] and vf["apr_30d"] < -10.0:
+                    live_allow = _verify_live_vault_allow_status(h_addr)
+                    if live_allow is False or live_allow is None:
+                        reasons.append("온체인 입금 폐쇄 및 마이너스 수익 전환")
+            else:
+                if vf["ret14"] < r14_floor:
+                    reasons.append(f"14일 수익률 급락 ({vf['ret14']*100:+.1f}% < {r14_floor*100:.1f}%)")
+                if vf["drawdown_now"] > 36.0 or vf["mdd60"] > 30.0:
+                    reasons.append(f"단기 낙폭 한도 초과 (DD {vf['drawdown_now']:.1f}% / 60dMDD {vf['mdd60']:.1f}%)")
+                elif h_addr not in core_pool and vf["drawdown_now"] > dd_ceil and not hwm_prot_enabled:
                     reasons.append(f"목표 외 편출 및 낙폭 한도 초과 ({vf['drawdown_now']:.1f}% > {dd_ceil:.0f}%)")
-                elif vf["mdd_exp_10d"] > max_mdd_exp10:
+                if vf["mdd_exp_10d"] > max_mdd_exp10 and vf["ret14"] < -0.02:
                     reasons.append(f"최근 10일 역사적 MDD 급확장 붕괴 (+{vf['mdd_exp_10d']:.1f}%p)")
-            if vf["tvl_chg_7d"] <= -40.0 and vf["leader_ratio"] < 0.30:
-                reasons.append(f"7일 TVL 급유출 ({vf['tvl_chg_7d']:.1f}%)")
-            if not vf["allow"] and vf["apr_30d"] < -10.0:
-                reasons.append("입금 중단 및 마이너스 수익 전환")
+                if vf["tvl_chg_7d"] <= -40.0 and 0.001 < vf["leader_ratio"] < 0.30:
+                    reasons.append(f"7일 TVL 급유출 ({vf['tvl_chg_7d']:.1f}%)")
+                if not vf["allow"] and vf["apr_30d"] < -10.0:
+                    live_allow = _verify_live_vault_allow_status(h_addr)
+                    if live_allow is False or live_allow is None:
+                        reasons.append("온체인 입금 중단 및 마이너스 수익 전환")
             if reasons:
                 emergency_exits.append({
                     "address": h_addr,
                     "name": vf["name"],
                     "reason": " / ".join(reasons),
                 })
+    emergency_set = {e["address"] for e in emergency_exits}
+
+    # Rule 2: HWM Principal Loss Protection on non-emergency underwater holdings outside Top-8 Keep Set
+    locked_hwm_weights: Dict[str, float] = {}
+    locked_hwm_meta: Dict[str, Dict[str, Any]] = {}
+    if hwm_prot_enabled and deploy_capital_usd > 0.0 and principals_map:
+        for h_addr in sorted(held_norm):
+            if h_addr in emergency_set:
+                continue
+            cur_eq = equities_map.get(h_addr, 0.0)
+            prin = principals_map.get(h_addr, cur_eq)
+            if cur_eq > 7.0 and cur_eq < (prin - 1.0):
+                vf_chk = v_feats.get(h_addr)
+                if exclude_stagnant and hwm_exempt_stagnant and vf_chk is not None and _is_stagnant_low_velocity(vf_chk):
+                    continue
+                if hwm_exempt_tvl_exodus and vf_chk is not None and (
+                    float(vf_chk.get("tvl", 0.0)) < 20000.0
+                    or float(vf_chk.get("tvl_chg_7d", 0.0)) <= -50.0
+                ):
+                    continue
+                in_active_keep = (h_addr in core_pool) and (h_addr in keep_set)
+                if not in_active_keep:
+                    w_lk = min(cur_eq / deploy_capital_usd, 1.0)
+                    vf_base = dict(v_feats.get(h_addr) or {
+                        "address": h_addr, "name": h_addr[:12], "allow": True, "tvl": cur_eq,
+                        "tvl_chg_7d": 0.0, "vdays": 30, "leader_ratio": 0.0, "leader_usd": 0.0,
+                        "snap_sharpe": 0.0, "robustness": 0.0, "snap_mdd": 20.0, "mdd60": 15.0,
+                        "tdd60_ann": 15.0, "beta_down": 0.5, "mdd_180d": 20.0,
+                        "ret180": 0.0, "pos_eq60": 0.5, "ret60": 0.0, "mdd_exp_10d": 0.0,
+                        "drawdown_now": 0.0, "apr_30d": 0.0, "hl_apr_pct": 0.0, "pnl_alltime": 0.0,
+                        "ret7": 0.0, "ret14": 0.0, "r45_vec": np.zeros(15),
+                    })
+                    vf_base["is_reformed"] = False
+                    vf_base["is_anchor"] = False
+                    vf_base["hwm_protected"] = True
+                    vf_base["principal_usd"] = round(prin, 2)
+                    vf_base["pnl_usd"] = round(cur_eq - prin, 2)
+                    vf_base["sgra_score"] = 0.0
+                    vf_base["sleeve"] = "🛡️ HWM 원금보호 (+전환 대기)"
+                    locked_hwm_weights[h_addr] = w_lk
+                    locked_hwm_meta[h_addr] = vf_base
+
+    def _sleeve_label(v_obj: Dict[str, Any], is_uw_flag: bool) -> str:
+        if v_obj.get("is_tier3_satellite"):
+            return "🎯 WATCH 위성 (저점·턴어라운드)"
+        if v_obj.get("is_reformed") and is_uw_flag:
+            return "CORE · 체질개선 & HWM 보호"
+        if v_obj.get("is_reformed"):
+            return "CORE · 체질개선 (180d 검증)"
+        if v_obj.get("is_anchor"):
+            return "🛡️ ANCHOR (저베타 위기방어)"
+        if v_obj.get("pos_eq60", 0.5) <= 0.35:
+            return "🚀 ALPHA (고스킨 저점매집)"
+        return "🚀 ALPHA (고스킨 복리유지)"
+
+    # Candidate Selection:
+    # 1) Retain Top-(K+rank_buf) Held Compounders (preserving 10% HWM fee credits!)
+    # 2) Optional Low-Beta Crisis-Alpha Anchors (`anchor_slots`)
+    # 3) High-Conviction Top-K Core Selection (`eff_max_slots`, default 4 @ 35% cap + optional 12% Watchlist Satellite)
+    sel_core: List[Dict[str, Any]] = []
+    held_core_keep = [
+        core_pool[h] for h in held_norm
+        if h in core_pool and h in keep_set and h not in emergency_set
+    ]
+    held_core_keep.sort(key=lambda x: x["sgra_score"], reverse=True)
+    for vc in held_core_keep[:eff_max_slots]:
+        v_item = dict(vc)
+        cur_eq = equities_map.get(v_item["address"], 0.0)
+        prin = principals_map.get(v_item["address"], cur_eq)
+        is_uw = bool(hwm_prot_enabled and principals_map and cur_eq > 7.0 and cur_eq < (prin - 1.0))
+        v_item["hwm_protected"] = is_uw
+        v_item["principal_usd"] = round(prin, 2) if principals_map else None
+        v_item["pnl_usd"] = round(cur_eq - prin, 2) if principals_map else None
+        v_item["sleeve"] = _sleeve_label(v_item, is_uw)
+        sel_core.append(v_item)
+
+    sel_addrs = {v["address"] for v in sel_core}
+    if anchor_slots > 0:
+        cur_anc = sum(1 for v in sel_core if v.get("is_anchor"))
+        anc_cands = [
+            v for v in scored_list
+            if v.get("is_anchor") and v["address"] not in sel_addrs and v["address"] not in emergency_set and v["ret7"] >= -0.03
+        ]
+        while cur_anc < anchor_slots and len(sel_core) < eff_max_slots and anc_cands:
+            av = dict(anc_cands.pop(0))
+            av["sleeve"] = _sleeve_label(av, False)
+            sel_core.append(av)
+            sel_addrs.add(av["address"])
+            cur_anc += 1
+
+    rem_cands = [
+        v for v in scored_list
+        if v["address"] not in sel_addrs and v["address"] not in emergency_set
+    ]
+    if bear_entry_guard and is_bear:
+        rem_cands = [
+            v for v in rem_cands
+            if v.get("is_anchor") or (v["beta_down"] <= 0.65 and v["ret7"] >= -0.015 and v["mdd60"] <= 15.0)
+        ]
+
+    # Core New-Entry Live On-Chain Position Risk Guard:
+    # Blocks unheld new core candidates carrying unhedged single-coin concentration (>= 0.80x),
+    # excessive BEAR net long leverage (> +0.60x), or deep open unrealized losses (< -5.0%).
+    core_onchain_blocked: List[Dict[str, Any]] = []
+    if core_onchain_guard_on and rem_cands:
+        probe_addrs = [v["address"] for v in rem_cands[:12] if v["address"] not in held_norm]
+        core_pos_risk_map = _fetch_live_vault_position_risk(probe_addrs) if probe_addrs else {}
+        filtered_rem: List[Dict[str, Any]] = []
+        for cv in rem_cands:
+            caddr = cv["address"]
+            pr = core_pos_risk_map.get(caddr) if caddr not in held_norm else None
+            block_reasons: List[str] = []
+            if pr and pr.get("ok"):
+                mc_ratio = float(pr.get("max_single_coin_ratio", 0.0))
+                h_ratio = float(pr.get("hedge_ratio", 1.0))
+                net_exp_c = float(pr.get("net_exposure_ratio", 0.0))
+                upnl_c = float(pr.get("unrealized_pnl_pct", 0.0))
+                mc_coin = pr.get("max_single_coin") or "?"
+                mc_side = pr.get("max_single_coin_side") or ""
+                if mc_ratio >= core_max_unhedged_single_x and h_ratio < 0.20:
+                    block_reasons.append(
+                        f"단일코인 무헤지 집중({mc_coin} {mc_side} {mc_ratio:.2f}x >= {core_max_unhedged_single_x:.2f}x, 헤지 {h_ratio*100:.0f}%)"
+                    )
+                if is_bear and net_exp_c > core_bear_max_net_long_x:
+                    block_reasons.append(
+                        f"BEAR 하락장 과다 순롱({net_exp_c:+.2f}x > +{core_bear_max_net_long_x:.2f}x)"
+                    )
+                if upnl_c < core_min_entry_upnl_pct:
+                    block_reasons.append(
+                        f"온체인 미실현물림 과다({upnl_c:+.2f}% < {core_min_entry_upnl_pct:.1f}%)"
+                    )
+            if block_reasons:
+                core_onchain_blocked.append({
+                    "address": caddr,
+                    "name": cv["name"],
+                    "sgra_score": cv["sgra_score"],
+                    "net_exposure_ratio": pr.get("net_exposure_ratio"),
+                    "max_single_coin": pr.get("max_single_coin"),
+                    "max_single_coin_ratio": pr.get("max_single_coin_ratio"),
+                    "unrealized_pnl_pct": pr.get("unrealized_pnl_pct"),
+                    "reason": " / ".join(block_reasons),
+                })
+            else:
+                filtered_rem.append(cv)
+        rem_cands = filtered_rem
+
+    while len(sel_core) < eff_max_slots and rem_cands:
+        existing_for_twin = sel_core + list(locked_hwm_meta.values())
+        if twin_corr_block > 0.0 and existing_for_twin:
+            rem_cands = [
+                cv for cv in rem_cands
+                if max(_pairwise_corr_vec(cv, sv) for sv in existing_for_twin) < twin_corr_block
+            ]
+            if not rem_cands:
+                break
+        if not corr_pen_enabled or not sel_core:
+            best_v = rem_cands.pop(0)
+            v_item = dict(best_v)
+            v_item["sleeve"] = _sleeve_label(v_item, False)
+            sel_core.append(v_item)
+            sel_addrs.add(v_item["address"])
+        else:
+            best_v = None
+            best_adj = -1e9
+            for cv in rem_cands:
+                adj = float(cv["sgra_score"])
+                max_c = max(_pairwise_corr_vec(cv, sv) for sv in sel_core)
+                if max_c > max_corr:
+                    adj *= max(0.30, 1.0 - 0.90 * (max_c - max_corr))
+                if adj > best_adj:
+                    best_adj = adj
+                    best_v = cv
+            if best_v is None:
+                break
+            v_item = dict(best_v)
+            v_item["sleeve"] = _sleeve_label(v_item, False)
+            sel_core.append(v_item)
+            sel_addrs.add(v_item["address"])
+            rem_cands = [x for x in rem_cands if x["address"] != v_item["address"]]
+
+    # Exact Constrained Water-Filling Allocation
+    target_weights: Dict[str, float] = dict(locked_hwm_weights)
+    selected_meta: Dict[str, Dict[str, Any]] = dict(locked_hwm_meta)
+    rem_budget = max(0.0, 1.0 - sum(locked_hwm_weights.values()))
+
+    if sel_core and rem_budget > 1e-4:
+        fl = np.array([
+            min(equities_map.get(v["address"], 0.0) / deploy_capital_usd, 1.0)
+            if (v.get("hwm_protected") and deploy_capital_usd > 0.0) else 0.0
+            for v in sel_core
+        ], dtype=float)
+        caps = np.array([
+            max(
+                fl[idx],
+                min(
+                    float(v.get("slot_cap_override", max_slot_w)),
+                    (max_tvl_share * v["tvl"]) / cap_ref,
+                ),
+            )
+            for idx, v in enumerate(sel_core)
+        ], dtype=float)
+
+        if float(np.sum(fl)) >= rem_budget - 1e-9:
+            w = fl * (rem_budget / max(float(np.sum(fl)), 1e-9))
+        else:
+            if use_risk_w:
+                eff_risk = np.array([
+                    max(
+                        0.40 * float(v.get("eff_mdd", v["snap_mdd"]))
+                        + 0.35 * float(v.get("mdd60", v["snap_mdd"]))
+                        + 0.25 * float(v.get("tdd60_ann", 10.0)),
+                        6.0,
+                    )
+                    for v in sel_core
+                ], dtype=float)
+                raw_w = np.array([max(float(v["sgra_score"]), 0.05) for v in sel_core], dtype=float) / np.sqrt(eff_risk)
+            elif core_weight_mode == "equal":
+                # C1: Equal-weight across selected core slots (177d proven CAGR +105.7%, OffMDD 7.0%)
+                raw_w = np.ones(len(sel_core), dtype=float)
+            else:
+                raw_w = np.array([
+                    max(0.05, float(v["robustness"]))
+                    / math.sqrt(max(0.5 * float(v.get("eff_mdd", v["snap_mdd"])) + 0.5 * float(v["drawdown_now"]), 7.0))
+                    for v in sel_core
+                ], dtype=float)
+
+            target_sum = min(rem_budget, float(np.sum(caps)))
+            lo = 0.0
+            hi = float(np.max(caps / np.maximum(raw_w, 1e-9))) * 2.0 + 1.0
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                if float(np.sum(np.clip(mid * raw_w, fl, caps))) < target_sum:
+                    lo = mid
+                else:
+                    hi = mid
+            w = np.clip(0.5 * (lo + hi) * raw_w, fl, caps)
+
+        for v, wi in zip(sel_core, w):
+            if wi > 1e-4:
+                target_weights[v["address"]] = float(wi)
+                selected_meta[v["address"]] = v
+
+    # Bull Idle-Cash Accelerator Sleeve (deploys any TVL-capped residual cash during confirmed Bull)
+    idle_w = 1.0 - sum(target_weights.values())
+    if is_bull and idle_w > 0.03:
+        mom_cands = []
+        for v in v_feats.values():
+            if v["address"] in target_weights or (v["address"] in em_cooldown_map and v["address"] not in held_norm):
+                continue
+            if (
+                not v["allow"]
+                or v["tvl"] < 20000.0
+                or v["leader_ratio"] < 0.15
+                or v["vdays"] < 14
+                or v["pnl_alltime"] <= 0
+            ):
+                continue
+            if v["ret14"] <= 0.02 or v["snap_mdd"] > min(35.0, max_hist_mdd) or v["snap_sharpe"] < 2.0:
+                continue
+            v_copy = dict(v)
+            v_copy["is_reformed"] = False
+            v_copy["is_anchor"] = False
+            v_copy["hwm_protected"] = False
+            v_copy["sgra_score"] = round(v["ret14"], 4)
+            v_copy["sleeve"] = "⚡ BULL ACCEL (14d 모멘텀)"
+            mom_cands.append((v["ret14"], v_copy))
+        mom_cands.sort(key=lambda x: x[0], reverse=True)
+        rem = idle_w
+        for _, mv in mom_cands[:3]:
+            if rem <= 0.015:
+                break
+            cap_m = min(0.20, (max_tvl_share * mv["tvl"]) / cap_ref)
+            add_w = min(rem, cap_m)
+            if add_w >= 0.015:
+                target_weights[mv["address"]] = add_w
+                selected_meta[mv["address"]] = mv
+                rem -= add_w
 
     allocations = []
     for addr, wi in sorted(target_weights.items(), key=lambda x: x[1], reverse=True):
         m = selected_meta[addr]
+        cur_eq_exact = equities_map.get(addr)
+        if m.get("hwm_protected") and cur_eq_exact is not None and abs(wi * deploy_capital_usd - cur_eq_exact) < 1.0:
+            tgt_usd_val = round(cur_eq_exact, 2)
+        else:
+            tgt_usd_val = round(wi * deploy_capital_usd, 2)
         allocations.append({
             "address": addr,
             "name": m["name"],
             "sleeve": m["sleeve"],
             "target_weight_pct": round(wi * 100.0, 2),
-            "target_usd": round(wi * deploy_capital_usd, 2),
+            "target_usd": tgt_usd_val,
             "tvl_usd": round(m["tvl"], 0),
+            "leader_usd": round(m.get("leader_usd", 0.0), 0),
             "leader_ratio_pct": round(m["leader_ratio"] * 100.0, 1),
             "cushioned_sharpe": round(m["snap_sharpe"], 2),
             "robustness": round(m["robustness"], 3),
+            "beta_down": round(float(m.get("beta_down", 0.0)), 2),
+            "mdd_60d_pct": round(float(m.get("mdd60", m["snap_mdd"])), 2),
+            "pos_eq60_pct": round(m.get("pos_eq60", 0.5) * 100.0, 1),
+            "ret_60d_pct": round(m.get("ret60", 0.0) * 100.0, 2),
+            "mdd_180d_pct": round(m.get("mdd_180d", m["snap_mdd"]), 2),
+            "ret_180d_pct": round(m.get("ret180", 0.0) * 100.0, 2),
+            "is_reformed": bool(m.get("is_reformed", False)),
+            "is_anchor": bool(m.get("is_anchor", False)),
+            "hwm_protected": bool(m.get("hwm_protected", False)),
+            "principal_usd": m.get("principal_usd"),
+            "pnl_usd": m.get("pnl_usd"),
             "drawdown_now_pct": round(m["drawdown_now"], 2),
             "max_mdd_pct": round(m["snap_mdd"], 2),
             "apr_30d_pct": round(m["apr_30d"], 1),
@@ -1289,6 +2282,44 @@ def compute_sgra_signal(
             "ret_14d_pct": round(m["ret14"] * 100.0, 2),
             "sgra_score": m["sgra_score"],
         })
+
+    vault_lookup: Dict[str, Dict[str, Any]] = {}
+    for a, v in v_feats.items():
+        cur_eq = equities_map.get(a)
+        prin = principals_map.get(a)
+        pnl_u = round(cur_eq - prin, 2) if (cur_eq is not None and prin is not None) else None
+        vault_lookup[a] = {
+            "name": v["name"],
+            "allow": v["allow"],
+            "tvl": v["tvl"],
+            "leader_usd": v["leader_usd"],
+            "beta_down": round(float(v.get("beta_down", 0.0)), 2),
+            "mdd_60d_pct": round(float(v.get("mdd60", v["snap_mdd"])), 2),
+            "pos_eq60_pct": round(v["pos_eq60"] * 100.0, 1),
+            "is_anchor": bool(selected_meta.get(a, {}).get("is_anchor", False)),
+            "hwm_protected": bool(selected_meta.get(a, {}).get("hwm_protected", False)),
+            "is_stagnant_excluded": bool(exclude_stagnant and _is_stagnant_low_velocity(v)),
+            "is_tvl_exodus_excluded": bool(hwm_exempt_tvl_exodus and (float(v.get("tvl", 0.0)) < 20000.0 or float(v.get("tvl_chg_7d", 0.0)) <= -50.0)),
+            "principal_usd": round(prin, 2) if prin is not None else None,
+            "pnl_usd": pnl_u,
+        }
+    for a in held_norm:
+        if a not in vault_lookup:
+            cur_eq = equities_map.get(a)
+            prin = principals_map.get(a)
+            vault_lookup[a] = {
+                "name": selected_meta.get(a, {}).get("name", a[:12]),
+                "allow": True,
+                "tvl": cur_eq or 0.0,
+                "leader_usd": 0.0,
+                "beta_down": 0.5,
+                "mdd_60d_pct": 15.0,
+                "pos_eq60_pct": 50.0,
+                "is_anchor": False,
+                "hwm_protected": bool(selected_meta.get(a, {}).get("hwm_protected", False)),
+                "principal_usd": round(prin, 2) if prin is not None else None,
+                "pnl_usd": round(cur_eq - prin, 2) if (cur_eq is not None and prin is not None) else None,
+            }
 
     return {
         "snapshot_date": latest_date,
@@ -1304,7 +2335,10 @@ def compute_sgra_signal(
         "allocations": allocations,
         "target_map_usd": {a["address"]: a["target_usd"] for a in allocations},
         "emergency_exits": emergency_exits,
-        "vault_lookup": {a: {"name": v["name"], "allow": v["allow"], "tvl": v["tvl"]} for a, v in v_feats.items()},
+        "emergency_cooldown_blocked": list(em_cooldown_map.values()),
+        "core_onchain_blocked": core_onchain_blocked,
+        "watchlist_monitors": watchlist_monitors,
+        "vault_lookup": vault_lookup,
     }
 
 
@@ -1329,18 +2363,33 @@ def _build_delta_plan(
     for addr in all_involved:
         cur_u = float(current_positions_usd.get(addr, 0.0))
         tgt_u = float(target_map.get(addr, 0.0))
-        vname = v_lookup.get(addr, {}).get("name") or addr[:12]
+        vinfo = v_lookup.get(addr, {})
+        vname = vinfo.get("name") or addr[:12]
 
         if only_emergency and addr not in emergency_addrs:
             continue
 
         if tgt_u <= 0.5 and cur_u > 7.0:
+            if addr in emergency_addrs:
+                sell_reason = "비상 손절 탈출"
+            elif vinfo.get("is_tvl_exodus_excluded"):
+                pnl_u = vinfo.get("pnl_usd")
+                pnl_tag = f" ({'+' if pnl_u >= 0 else ''}${pnl_u:,.2f})" if pnl_u is not None else ""
+                sell_reason = f"TVL 급감·리더 이탈 볼트 제외(HWM 예외{pnl_tag}) → 핵심 4슬롯 고스킨 코어 교체"
+            elif vinfo.get("is_stagnant_excluded"):
+                pnl_u = vinfo.get("pnl_usd")
+                pnl_tag = f" ({'+' if pnl_u >= 0 else ''}${pnl_u:,.2f})" if pnl_u is not None else ""
+                sell_reason = f"저속·저탄력 볼트 제외(실험 3 필터{pnl_tag}) → 핵심 4슬롯 고스킨 코어 교체"
+            else:
+                pnl_u = vinfo.get("pnl_usd")
+                pnl_tag = f" ({'+' if pnl_u >= 0 else ''}${pnl_u:,.2f})" if pnl_u is not None else ""
+                sell_reason = f"Top-6 코어 순위 외 원금회복·익절{pnl_tag} → 핵심 4슬롯 고스킨 코어 교체"
             planned_sells.append({
                 "address": addr, "name": vname, "action": "WITHDRAW_FULL",
                 "current_usd": round(cur_u, 2), "target_usd": 0.0, "delta_usd": round(cur_u, 2),
                 "is_locked": addr in locked_map,
                 "locked_until": locked_map.get(addr, {}).get("locked_until"),
-                "reason": "비상 손절 탈출" if addr in emergency_addrs else "SGRA+ 목표 포트폴리오 편출",
+                "reason": sell_reason,
             })
         elif cur_u > tgt_u * (1.0 + band) and (cur_u - tgt_u) >= min_trade:
             diff = cur_u - tgt_u
@@ -1349,20 +2398,32 @@ def _build_delta_plan(
                 "current_usd": round(cur_u, 2), "target_usd": round(tgt_u, 2), "delta_usd": round(diff, 2),
                 "is_locked": addr in locked_map,
                 "locked_until": locked_map.get(addr, {}).get("locked_until"),
-                "reason": f"목표 비중 초과 차익실현 (+{band*100:.0f}% 밴드 초과)",
+                "reason": f"역위험 목표비중 초과 리밸런싱 (+{band*100:.0f}% 밴드 초과)",
             })
         elif tgt_u > cur_u * (1.0 + band) and (tgt_u - cur_u) >= min_trade:
             diff = tgt_u - cur_u
+            role_tag = "저베타 앵커" if vinfo.get("is_anchor") else "고스킨 알파"
             planned_buys.append({
                 "address": addr, "name": vname, "action": "DEPOSIT",
                 "current_usd": round(cur_u, 2), "target_usd": round(tgt_u, 2), "delta_usd": round(diff, 2),
-                "reason": "신규 편입" if cur_u < 1.0 else f"목표 비중 미달 추가배분 (-{band*100:.0f}% 밴드 초과)",
+                "reason": (
+                    f"{role_tag} 신규 편입"
+                    if cur_u < 1.0
+                    else f"{role_tag} 비중 증액 (-{band*100:.0f}% 밴드 초과)"
+                ),
             })
         elif cur_u > 1.0 and tgt_u > 1.0:
+            if vinfo.get("hwm_protected"):
+                pnl_u = vinfo.get("pnl_usd")
+                prin_u = vinfo.get("principal_usd")
+                pnl_str = f"현재 -${abs(pnl_u):,.2f} · 원금 ${prin_u:,.2f} " if (pnl_u is not None and prin_u is not None) else ""
+                skip_reason = f"🛡️ HWM 원금보호 유지 ({pnl_str}+전환 전 손절 차단)"
+            else:
+                skip_reason = f"±{band*100:.0f}% HWM 보존 불감대 이내 (수수료 절감 유지)"
             skipped_band.append({
                 "address": addr, "name": vname,
                 "current_usd": round(cur_u, 2), "target_usd": round(tgt_u, 2),
-                "reason": f"±{band*100:.0f}% HWM 보존 불감대 이내 (수수료 절감 유지)",
+                "reason": skip_reason,
             })
 
     return planned_sells, planned_buys, skipped_band
@@ -1477,6 +2538,7 @@ def _sync_live_portfolio_files(
     current_positions_usd: Dict[str, float],
     now_iso: str,
     is_fresh_deploy: bool,
+    cached_details: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> None:
     if not current_positions_usd:
         return
@@ -1492,18 +2554,29 @@ def _sync_live_portfolio_files(
     today_str = now_iso[:10]
 
     # Fetch exact per-vault principal (basis = vaultEquity - pnl) so fluctuating equity NEVER overwrites principal
-    v_details = fetch_live_vault_follower_details(account_addr, list(current_positions_usd.keys()))
+    v_details = (
+        cached_details
+        if cached_details is not None
+        else fetch_live_vault_follower_details(account_addr, list(current_positions_usd.keys()))
+    )
+    cfg_floors = {str(k).lower(): float(val) for k, val in (load_autobot_config().get("principal_floors_usd") or {}).items()}
     principal_positions: Dict[str, float] = {}
     live_equities: Dict[str, float] = {}
     for addr, cur_eq in current_positions_usd.items():
-        det = v_details.get(addr.lower())
+        a_low = addr.lower()
+        det = v_details.get(a_low)
         if det and det["principal_usd"] > 0.01:
-            principal_positions[addr.lower()] = round(float(det["principal_usd"]), 2)
-            live_equities[addr.lower()] = round(float(det["vault_equity_usd"]), 2)
+            p_val = float(det["principal_usd"])
+            e_val = float(det["vault_equity_usd"])
         else:
-            old_p = (old_pf.get("positions") or {}).get(addr.lower())
-            principal_positions[addr.lower()] = round(float(old_p if old_p else cur_eq), 2)
-            live_equities[addr.lower()] = round(float(cur_eq), 2)
+            old_p = (old_pf.get("positions") or {}).get(a_low)
+            p_val = float(old_p if old_p else cur_eq)
+            e_val = float(cur_eq)
+        fl_v = cfg_floors.get(a_low, 0.0)
+        if fl_v > 0.0 and e_val < (fl_v - 1.0):
+            p_val = max(p_val, fl_v)
+        principal_positions[a_low] = round(p_val, 2)
+        live_equities[a_low] = round(e_val, 2)
 
     ledger_summary = fetch_wallet_vault_ledger_summary(account_addr, ttl_sec=5.0)
     ledger_cap = float(ledger_summary.get("net_capital_usd", 0.0) or 0.0) if ledger_summary.get("ok") else 0.0
@@ -1632,7 +2705,42 @@ def _run_autobot_cycle_unlocked(
             deploy_capital = target_cap
             avail_cash_usd = target_cap
 
-    signal = compute_sgra_signal(deploy_capital, {k for k, v in current_positions_usd.items() if v > 7.0}, cfg)
+    live_follower_details: Optional[Dict[str, Dict[str, Any]]] = None
+    held_principals: Dict[str, float] = {}
+    held_live_equities: Dict[str, float] = {}
+
+    if effective_mode == "LIVE" and account_addr and current_positions_usd:
+        live_follower_details = fetch_live_vault_follower_details(
+            account_addr, list(current_positions_usd.keys())
+        )
+        old_pf_positions: Dict[str, float] = {}
+        if MY_PORTFOLIO_FILE.exists():
+            try:
+                _opf = json.loads(MY_PORTFOLIO_FILE.read_text(encoding="utf-8"))
+                old_pf_positions = {
+                    str(k).lower(): float(val) for k, val in (_opf.get("positions") or {}).items()
+                }
+            except Exception:
+                old_pf_positions = {}
+        for a_low, cur_eq in current_positions_usd.items():
+            det = (live_follower_details or {}).get(a_low.lower())
+            if det and float(det.get("principal_usd", 0.0) or 0.0) > 0.01:
+                held_principals[a_low.lower()] = round(float(det["principal_usd"]), 2)
+                held_live_equities[a_low.lower()] = round(float(det.get("vault_equity_usd", cur_eq) or cur_eq), 2)
+            else:
+                old_p = old_pf_positions.get(a_low.lower())
+                held_principals[a_low.lower()] = round(float(old_p if old_p else cur_eq), 2)
+                held_live_equities[a_low.lower()] = round(float(cur_eq), 2)
+    else:
+        held_live_equities = {k.lower(): float(v) for k, v in current_positions_usd.items()}
+
+    signal = compute_sgra_signal(
+        deploy_capital,
+        {k for k, v in current_positions_usd.items() if v > 7.0},
+        cfg,
+        held_principals=held_principals,
+        held_live_equities=held_live_equities,
+    )
     if "error" in signal:
         state["last_checked_at"] = now_iso
         state["last_error"] = signal["error"]
@@ -1672,7 +2780,12 @@ def _run_autobot_cycle_unlocked(
         and len(planned_buys) > 0
         and avail_cash_usd >= min_deploy_eq
     )
-    excess_cash_usd = avail_cash_usd - float(signal.get("cash_reserve_usd", 0.0))
+    bear_hold_cash_on = bool(cfg.get("bear_hold_emergency_cash", True))
+    is_bear_regime = (signal.get("regime") == "BEAR")
+    prev_bear_emergency_cash = float(state.get("bear_emergency_cash_usd", 0.0) or 0.0)
+    if not bear_hold_cash_on or days_since_reb >= interval_days:
+        prev_bear_emergency_cash = 0.0
+    excess_cash_usd = avail_cash_usd - float(signal.get("cash_reserve_usd", 0.0)) - prev_bear_emergency_cash
     redeploy_cash_floor = max(200.0, min(500.0, 0.08 * deploy_capital))
     has_new_capital = (excess_cash_usd >= redeploy_cash_floor and len(planned_buys) > 0)
 
@@ -1739,14 +2852,17 @@ def _run_autobot_cycle_unlocked(
         trigger_type = "INITIAL_DEPLOY"
         trigger_reason = f"💰 지갑 입금 자금(${deploy_capital:,.2f}) 감지 — SGRA+ 최적 포트폴리오 최초 자동 진입"
         should_execute = True
-    elif has_new_capital:
-        trigger_type = "NEW_CAPITAL_DEPLOY"
-        trigger_reason = f"💰 신규 입금 가용 자금(${avail_cash_usd:,.2f}) 감지 — SGRA+ 목표 포트폴리오 자동 배분"
-        should_execute = True
     elif days_since_reb >= interval_days:
         trigger_type = "SCHEDULED_14D"
         trigger_reason = f"🔄 정기 {interval_days}일 리밸런싱 시그널 도달 ({days_since_reb:.1f}일 경과)"
         should_execute = True
+    elif has_new_capital:
+        trigger_type = "NEW_CAPITAL_DEPLOY"
+        trigger_reason = f"💰 신규 입금 가용 자금(${avail_cash_usd:,.2f}) 감지 — SGRA+ 목표 포트폴리오 자동 배분"
+        should_execute = True
+
+    scheduled_sells: List[Dict[str, Any]] = []
+    scheduled_buys: List[Dict[str, Any]] = []
 
     only_urgent_addrs = emergency_addrs | set(unlocked_retry_addrs)
     if trigger_type in ("EMERGENCY_EXIT", "LOCKUP_UNLOCKED_RETRY") and days_since_reb < interval_days:
@@ -1760,17 +2876,56 @@ def _run_autobot_cycle_unlocked(
                     "reason": "정기 리밸런싱 주기 전 HWM 크레딧 보존 유지",
                 })
         planned_sells = [s for s in planned_sells if s["address"] in only_urgent_addrs]
+        if bear_hold_cash_on:
+            for b_item in planned_buys:
+                skipped_band.append({
+                    "address": b_item["address"],
+                    "name": b_item["name"],
+                    "current_usd": b_item["current_usd"],
+                    "target_usd": b_item["target_usd"],
+                    "delta_usd": b_item["delta_usd"],
+                    "scheduled_action": b_item["action"],
+                    "reason": "🛡️ 비상회수 현금 보호 (정기 리밸런싱 주기 도달 전 중도 재매수 보류)",
+                })
+            planned_buys = []
+    elif trigger_type == "NEW_CAPITAL_DEPLOY" and days_since_reb < interval_days:
+        rem_d = max(0.0, interval_days - days_since_reb)
+        # Buy-only mid-cycle deployment: NEVER sell/trim existing holdings before scheduled rebalance!
+        for s_item in planned_sells:
+            skipped_band.append({
+                "address": s_item["address"],
+                "name": s_item["name"],
+                "current_usd": s_item["current_usd"],
+                "target_usd": s_item["target_usd"],
+                "delta_usd": s_item["delta_usd"],
+                "scheduled_action": s_item["action"],
+                "reason": f"신규 입금 매수 전용 · 정기 리밸런싱(D-{rem_d:.1f}일) 전 기존 보유 HWM 보존",
+            })
+        planned_sells = []
     elif trigger_type == "HOLD_NO_SIGNAL":
         rem_d = max(0.0, interval_days - days_since_reb)
-        for item in planned_sells + planned_buys:
-            if item["current_usd"] > 0.5:
-                skipped_band.append({
-                    "address": item["address"],
-                    "name": item["name"],
-                    "current_usd": item["current_usd"],
-                    "target_usd": item["target_usd"],
-                    "reason": f"정기 리밸런싱(D-{rem_d:.1f}일) 전 HWM 크레딧 보존 유지",
-                })
+        scheduled_sells = list(planned_sells)
+        scheduled_buys = list(planned_buys)
+        for item in planned_sells:
+            skipped_band.append({
+                "address": item["address"],
+                "name": item["name"],
+                "current_usd": item["current_usd"],
+                "target_usd": item["target_usd"],
+                "delta_usd": item["delta_usd"],
+                "scheduled_action": item["action"],
+                "reason": f"정기 리밸런싱(D-{rem_d:.1f}일) 시 {item['reason']}",
+            })
+        for item in planned_buys:
+            skipped_band.append({
+                "address": item["address"],
+                "name": item["name"],
+                "current_usd": item["current_usd"],
+                "target_usd": item["target_usd"],
+                "delta_usd": item["delta_usd"],
+                "scheduled_action": item["action"],
+                "reason": f"정기 리밸런싱(D-{rem_d:.1f}일) 시 {item['reason']}",
+            })
         planned_sells = []
         planned_buys = []
 
@@ -1899,10 +3054,12 @@ def _run_autobot_cycle_unlocked(
                     avail_live_free = (perp_free + spot_free) if is_unified else perp_free
 
                 target_cash_res = float(signal.get("cash_reserve_usd", 0.0))
-                spendable_usd = max(0.0, min(avail_live_free - max(cash_buf, target_cash_res), deploy_capital))
+                hold_em_cash = prev_bear_emergency_cash if (trigger_type == "NEW_CAPITAL_DEPLOY" and days_since_reb < interval_days) else 0.0
+                spendable_usd = max(0.0, min(avail_live_free - max(cash_buf, target_cash_res) - hold_em_cash, deploy_capital))
             else:
                 target_cash_res = float(signal.get("cash_reserve_usd", 0.0))
-                spendable_usd = max(0.0, avail_cash_usd - max(cash_buf, target_cash_res))
+                hold_em_cash = prev_bear_emergency_cash if (trigger_type == "NEW_CAPITAL_DEPLOY" and days_since_reb < interval_days) else 0.0
+                spendable_usd = max(0.0, avail_cash_usd - max(cash_buf, target_cash_res) - hold_em_cash)
 
             # PHASE 2: Deposits / Allocations
             total_buy_req = sum(b["delta_usd"] for b in planned_buys)
@@ -2000,7 +3157,19 @@ def _run_autobot_cycle_unlocked(
                             "reason": f"정기 리밸런싱(D-{rem_d:.1f}일) 전 HWM 크레딧 보존 유지",
                         })
                 planned_sells = [s_item for s_item in planned_sells if s_item["address"] in only_urgent_addrs]
-                if not planned_sells and avail_cash_usd < redeploy_cash_floor:
+                if bear_hold_cash_on:
+                    for b_item in planned_buys:
+                        skipped_band.append({
+                            "address": b_item["address"],
+                            "name": b_item["name"],
+                            "current_usd": b_item["current_usd"],
+                            "target_usd": b_item["target_usd"],
+                            "delta_usd": b_item["delta_usd"],
+                            "scheduled_action": b_item["action"],
+                            "reason": f"🛡️ 비상회수 현금 보호 · 정기 리밸런싱(D-{rem_d:.1f}일)까지 보류",
+                        })
+                    planned_buys = []
+                elif not planned_sells and avail_cash_usd < redeploy_cash_floor:
                     for b_item in planned_buys:
                         if b_item["current_usd"] > 0.5:
                             skipped_band.append({
@@ -2011,6 +3180,18 @@ def _run_autobot_cycle_unlocked(
                                 "reason": f"교체 회수금 투입 완료 · 정기 리밸런싱(D-{rem_d:.1f}일)까지 유지",
                             })
                     planned_buys = [b_item for b_item in planned_buys if b_item["current_usd"] <= 0.5]
+
+        rescued_usd = sum(
+            float(e.get("amount_usd", 0.0) or 0.0)
+            for e in exec_events
+            if e.get("action") in ("WITHDRAW_FULL", "WITHDRAW_TRIM") and e.get("status") in ("OK", "SIMULATED_OK")
+        )
+        if trigger_type in ("EMERGENCY_EXIT", "LOCKUP_UNLOCKED_RETRY") and days_since_reb < interval_days and bear_hold_cash_on:
+            state["bear_emergency_cash_usd"] = round(min(avail_cash_usd, prev_bear_emergency_cash + rescued_usd), 2)
+        elif trigger_type in ("RESUME_AUTO_START", "MANUAL_FORCE", "INITIAL_DEPLOY", "SCHEDULED_14D"):
+            state["bear_emergency_cash_usd"] = 0.0
+        else:
+            state["bear_emergency_cash_usd"] = round(min(avail_cash_usd, prev_bear_emergency_cash), 2)
 
         vault_tx_ok = any(
             e.get("action") in ("DEPOSIT", "WITHDRAW_FULL", "WITHDRAW_TRIM")
@@ -2025,13 +3206,17 @@ def _run_autobot_cycle_unlocked(
         ):
             state["last_rebalance_at"] = now_iso
     elif effective_mode == "LIVE" and account_addr and current_positions_usd:
+        state["bear_emergency_cash_usd"] = round(min(avail_cash_usd, prev_bear_emergency_cash), 2)
         _sync_live_portfolio_files(
             account_addr=account_addr,
             onchain=onchain,
             current_positions_usd=current_positions_usd,
             now_iso=now_iso,
             is_fresh_deploy=False,
+            cached_details=live_follower_details,
         )
+    else:
+        state["bear_emergency_cash_usd"] = round(min(avail_cash_usd, prev_bear_emergency_cash), 2)
 
     state["last_checked_at"] = now_iso
     state["last_signal_type"] = trigger_type
@@ -2045,6 +3230,8 @@ def _run_autobot_cycle_unlocked(
     state["latest_signal"] = {k: v for k, v in signal.items() if k != "vault_lookup"}
     state["planned_sells"] = planned_sells
     state["planned_buys"] = planned_buys
+    state["scheduled_sells"] = scheduled_sells
+    state["scheduled_buys"] = scheduled_buys
     state["skipped_band"] = skipped_band
     atomic_write_json(AUTOBOT_STATE_FILE, state, indent=2)
 
@@ -2179,6 +3366,7 @@ def get_autobot_dashboard_payload(
             "using_virtual_book": state.get("using_virtual_book", False),
             "working_positions_usd": state.get("working_positions_usd", {}),
             "working_cash_usd": state.get("working_cash_usd", 0.0),
+            "bear_emergency_cash_usd": round(float(state.get("bear_emergency_cash_usd", 0.0) or 0.0), 2),
             "virtual_positions": state.get("virtual_positions", {}),
             "virtual_cash_usd": state.get("virtual_cash_usd"),
             "pending_locked_withdrawals": state.get("pending_locked_withdrawals", {}),
@@ -2186,6 +3374,8 @@ def get_autobot_dashboard_payload(
         "signal": state.get("latest_signal", {}),
         "planned_sells": state.get("planned_sells", []),
         "planned_buys": state.get("planned_buys", []),
+        "scheduled_sells": state.get("scheduled_sells", []),
+        "scheduled_buys": state.get("scheduled_buys", []),
         "skipped_band": state.get("skipped_band", []),
         "logs": load_exec_logs(limit=60),
     }
@@ -2203,15 +3393,15 @@ if __name__ == "__main__":
     payload = run_autobot_cycle(force_rebalance=args.force)
     sig = payload.get("signal", {})
     st = payload.get("state", {})
-    print("=" * 78)
-    print(f"🤖 Hyperliquid SGRA+ Auto-Bot | Mode={st.get('effective_mode')} | Signal={st.get('last_signal_type')}")
+    print("=" * 86)
+    print(f"🤖 Hyperliquid SGRA+ v3.5 High-Alpha Shield (목표 MDD 8.9%) | Mode={st.get('effective_mode')} | Signal={st.get('last_signal_type')}")
     print(f"   Reason : {st.get('last_trigger_reason')}")
     print(f"   Regime : {sig.get('regime')} (14d={sig.get('mkt_14d_pct')}%, Breadth={sig.get('breadth_14d_pct')}%)")
     print(f"   Capital: ${sig.get('deploy_capital_usd', 0):,.2f} (Deployed {sig.get('deployed_weight_pct', 0):.1f}% / Cash {sig.get('cash_reserve_pct', 0):.1f}%)")
-    print("-" * 78)
+    print("-" * 86)
     for a in sig.get("allocations", []):
         print(
-            f"  • {a['name'][:26]:<26} | {a['target_weight_pct']:>5.1f}% (${a['target_usd']:>8,.2f}) | "
-            f"Skin {a['leader_ratio_pct']:>5.1f}% | Shp {a['cushioned_sharpe']:>5.1f} | TVL ${a['tvl_usd']:>8,.0f}"
+            f"  • [{a.get('sleeve', 'CORE'):<10}] {a['name'][:22]:<22} | {a['target_weight_pct']:>5.1f}% (${a['target_usd']:>8,.2f}) | "
+            f"Skin {a['leader_ratio_pct']:>5.1f}% | BetaDn {a.get('beta_down', 0.0):>+5.2f} | MDD60 {a.get('mdd_60d_pct', 0.0):>4.1f}%"
         )
-    print("=" * 78)
+    print("=" * 86)

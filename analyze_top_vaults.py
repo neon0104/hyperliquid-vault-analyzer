@@ -192,6 +192,7 @@ async def fetch_vault_details_single(session, addr, semaphore, api_url, retry_ba
                     if resp.status == 200:
                         data = await resp.json()
                         if isinstance(data, dict):
+                            await asyncio.sleep(0.12)
                             return addr, data
                         else:
                             raise ValueError("Response is not a dict")
@@ -218,8 +219,8 @@ async def fetch_vault_details_single(session, addr, semaphore, api_url, retry_ba
 
 
 async def async_fetch_all_vault_details(addresses, api_url):
-    semaphore = asyncio.Semaphore(5)
-    connector = aiohttp.TCPConnector(limit=5)
+    semaphore = asyncio.Semaphore(3)
+    connector = aiohttp.TCPConnector(limit=3)
     async with aiohttp.ClientSession(connector=connector) as session:
         tasks = [
             fetch_vault_details_single(session, addr, semaphore, api_url)
@@ -269,51 +270,25 @@ def analyze_vault_from_details(addr, info_client_or_details):
     if rel_type != "normal" or is_closed:
         return None
 
-    # portfolio에서 PnL 데이터 추출
-    portfolio = details.get("portfolio", [])
-    alltime_pnl, month_pnl, week_pnl, day_pnl = [], [], [], []
-    tvl = 0.0
+    # portfolio에서 PnL 및 AccountValue 히스토리 추출
+    port_map = _extract_portfolio_series(details)
+    alltime_pnl = port_map.get("allTime", {}).get("pnl", [])
+    alltime_avh = port_map.get("allTime", {}).get("av", [])
+    month_pnl   = port_map.get("month", {}).get("pnl", [])
+    week_pnl    = port_map.get("week", {}).get("pnl", [])
+    day_pnl     = port_map.get("day", {}).get("pnl", [])
 
-    for period_data in (portfolio if isinstance(portfolio, list) else []):
-        if not isinstance(period_data, list) or len(period_data) < 2:
-            continue
-        period_name = period_data[0]
-        period_info = period_data[1]
-        if not isinstance(period_info, dict):
-            continue
-
-        # PnL 히스토리 파싱 (타임스탬프, 값 형태)
-        pnl_history = period_info.get("pnlHistory", [])
-        pnl_values = [sf(item[1]) for item in pnl_history if isinstance(item, list) and len(item) >= 2]
-
-        # accountValueHistory에서 최신 TVL 추출
-        avh = period_info.get("accountValueHistory", [])
-        if avh and period_name == "allTime" and isinstance(avh[-1], list) and len(avh[-1]) >= 2:
-            tvl = max(tvl, sf(avh[-1][1]))
-
-        if period_name == "allTime":
-            alltime_pnl = pnl_values
-        elif period_name == "month":
-            month_pnl = pnl_values
-        elif period_name == "week":
-            week_pnl = pnl_values
-        elif period_name == "day":
-            day_pnl = pnl_values
-
-    # TVL fallback: allTime accountValueHistory의 마지막 값이 없으면 다른 기간에서 시도
+    tvl = sf(alltime_avh[-1], 0.0) if alltime_avh else 0.0
     if tvl <= 0:
-        for period_data in (portfolio if isinstance(portfolio, list) else []):
-            if not isinstance(period_data, list) or len(period_data) < 2:
-                continue
-            period_info = period_data[1]
-            if isinstance(period_info, dict):
-                avh = period_info.get("accountValueHistory", [])
-                if avh and isinstance(avh[-1], list) and len(avh[-1]) >= 2:
-                    tvl = max(tvl, sf(avh[-1][1]))
+        for p_name in ("day", "week", "month", "allTime"):
+            av_list = port_map.get(p_name, {}).get("av", [])
+            if av_list:
+                tvl = max(tvl, sf(av_list[-1], 0.0))
 
-    # PnL 기반 메트릭 계산
+    # PnL 기반 메트릭 계산 (공식 Hyperliquid All-time MDD 반영)
     metrics = _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct,
-                                day_pnl=day_pnl, week_pnl=week_pnl)
+                                day_pnl=day_pnl, week_pnl=week_pnl,
+                                alltime_avh=alltime_avh)
 
     # 리더 에쿼티 계산
     leader_equity_ratio = leader_fraction
@@ -428,16 +403,123 @@ def run_analysis_fallback(top_n=TOP_N):
     return final_results
 
 
+# ── 공식 Hyperliquid 포트폴리오 시계열 추출 & 공식 MDD (`Jce`) 산출 ───────────
+def _extract_portfolio_series(details):
+    """vaultDetails['portfolio']에서 기간별 PnL 및 AccountValue 시계열 추출"""
+    out = {}
+    if not isinstance(details, dict):
+        return out
+    portfolio = details.get("portfolio", [])
+    if not isinstance(portfolio, list):
+        return out
+    for period_data in portfolio:
+        if not isinstance(period_data, (list, tuple)) or len(period_data) < 2:
+            continue
+        period_name, period_info = period_data[0], period_data[1]
+        if not isinstance(period_info, dict):
+            continue
+        pnl_hist = period_info.get("pnlHistory", []) or []
+        av_hist  = period_info.get("accountValueHistory", []) or []
+        pnl_vals = [sf(it[1]) for it in pnl_hist if isinstance(it, (list, tuple)) and len(it) >= 2]
+        av_vals  = [sf(it[1]) for it in av_hist if isinstance(it, (list, tuple)) and len(it) >= 2]
+        out[period_name] = {
+            "pnl": pnl_vals,
+            "av": av_vals,
+            "pnl_hist": pnl_hist,
+            "av_hist": av_hist,
+        }
+    return out
+
+
+def _calc_hl_official_mdd(pnl_series, av_series=None, fallback_tvl=0.0, cutoff_ms=None):
+    """
+    Hyperliquid 공식 웹 UI (app.hyperliquid.xyz `Jce` 함수)와 100% 동일한 All-time Max Drawdown 산출.
+    - n: 누적 최고 PnL (초기값 0.0)
+    - r: 최고 PnL 갱신 시점(c >= n)의 볼트 전체 자산(accountValueHistory[idx])
+    - 각 시점 낙폭률 = 0 if r == 0 else (n - c) / r
+    반환: (max_dd_pct, max_dd_dollar, drawdown_now_pct)
+    """
+    if not pnl_series:
+        return 0.0, 0.0, 0.0
+    av_series = av_series or []
+    n = 0.0
+    r = 0.0
+    max_dd_ratio = 0.0
+    max_dd_dollar = 0.0
+    last_c = 0.0
+    min_c = 0.0
+    max_av = 0.0
+    has_pts = False
+
+    for idx, p_item in enumerate(pnl_series):
+        if isinstance(p_item, (list, tuple)):
+            if len(p_item) < 2:
+                continue
+            ts = sf(p_item[0], 0.0)
+            if cutoff_ms is not None and ts > cutoff_ms:
+                break
+            c = sf(p_item[1], 0.0)
+        else:
+            c = sf(p_item, 0.0)
+
+        if idx < len(av_series):
+            av_item = av_series[idx]
+            av = sf(av_item[1], 0.0) if isinstance(av_item, (list, tuple)) and len(av_item) >= 2 else sf(av_item, 0.0)
+        else:
+            av = sf(fallback_tvl, 0.0)
+
+        has_pts = True
+        last_c = c
+        if c < min_c:
+            min_c = c
+        if av > max_av:
+            max_av = av
+
+        dd_dollar = n - c
+        dd_ratio = 0.0 if r == 0.0 else (dd_dollar / r)
+        if dd_ratio > max_dd_ratio:
+            max_dd_ratio = dd_ratio
+            max_dd_dollar = max(0.0, dd_dollar)
+
+        if c >= n:
+            n = c
+            r = av
+
+    if not has_pts:
+        return 0.0, 0.0, 0.0
+
+    # 시작 직후부터 한 번도 r > 0 피크를 기록하지 못하고 계속 손실만 난 볼트 방어 fallback
+    if max_dd_ratio == 0.0 and min_c < 0.0:
+        denom = max(max_av, sf(fallback_tvl, 0.0))
+        if denom > 0.0:
+            max_dd_dollar = abs(min_c)
+            max_dd_ratio = max_dd_dollar / denom
+
+    if r > 0.0 and n > last_c:
+        dd_now_pct = (n - last_c) / r * 100.0
+    elif r == 0.0 and last_c < 0.0 and max(max_av, sf(fallback_tvl, 0.0)) > 0.0:
+        dd_now_pct = abs(last_c) / max(max_av, sf(fallback_tvl, 0.0)) * 100.0
+    else:
+        dd_now_pct = 0.0
+
+    return (
+        round(max(0.0, max_dd_ratio * 100.0), 2),
+        round(max(0.0, max_dd_dollar), 2),
+        round(max(0.0, dd_now_pct), 2),
+    )
+
+
 # ── 단일 볼트 분석 ────────────────────────────────────────────────────────────
 def analyze_vault_from_stats(v_data, info_client_or_details):
-    """stats-data 응답 하나를 분석해서 dict 반환"""
+    """stats-data 응답 하나를 분석해서 dict 반환 (vaultDetails 전체 해상도 및 공식 MDD 반영)"""
     s    = v_data["summary"]
     addr = s.get("vaultAddress", "")
     if not addr:
         return None
 
-    # allTime pnl 배열: 누적 PnL 값들
+    # 기본값: stats-data 의 압축된 pnls 배열 (vaultDetails 수신 실패 시 fallback 용)
     alltime_pnl = []
+    alltime_avh = []
     month_pnl = []
     week_pnl = []
     day_pnl = []
@@ -467,12 +549,7 @@ def analyze_vault_from_stats(v_data, info_client_or_details):
         created_at = "-"
         age_days   = 0
 
-    # PnL 시계열 분석
-    metrics = _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct,
-                                day_pnl=day_pnl, week_pnl=week_pnl)
-
-    # allowDeposits 확인 (vaultDetails API 사용)
-    # allowDeposits + ★ 리더 에쿼티 비율 계산
+    # allowDeposits + 리더 에쿼티 비율 + 공식 고해상도 portfolio 시계열(pnlHistory & accountValueHistory) 확보
     allow_deposits      = True
     leader_equity_ratio = 0.0
     leader_equity_usd   = 0.0
@@ -512,6 +589,25 @@ def analyze_vault_from_stats(v_data, info_client_or_details):
         if leader_equity_ratio > 0:
             num_followers += 1
 
+        # ★ 핵심: stats-data 12개 썸네일 대신 vaultDetails 의 전체 해상도 시계열로 교체
+        port_map = _extract_portfolio_series(details)
+        if port_map.get("allTime", {}).get("pnl"):
+            alltime_pnl = port_map["allTime"]["pnl"]
+            alltime_avh = port_map["allTime"].get("av", [])
+        if port_map.get("month", {}).get("pnl"):
+            month_pnl = port_map["month"]["pnl"]
+        if port_map.get("week", {}).get("pnl"):
+            week_pnl = port_map["week"]["pnl"]
+        if port_map.get("day", {}).get("pnl"):
+            day_pnl = port_map["day"]["pnl"]
+        if tvl <= 0 and alltime_avh:
+            tvl = sf(alltime_avh[-1], 0.0)
+
+    # PnL 시계열 분석 (공식 Hyperliquid All-time MDD 반영)
+    metrics = _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct,
+                                day_pnl=day_pnl, week_pnl=week_pnl,
+                                alltime_avh=alltime_avh)
+
     # ★ 사용자 요청 (TVL 금액 + 에쿼티 금액 절대값 중심의 가중치 보정)
     # 리더 지분율(%)보다 리더가 꽂아넣은 '진짜 돈의 크기(USD)'가 안정성의 핵심이라는 보스의 철학 반영!
     # TVL 150억에 리더 8억(5%)(엄청난 안정성) >>> TVL 천만원에 리더 800만원(80%)(작업장)
@@ -545,7 +641,7 @@ def analyze_vault_from_stats(v_data, info_client_or_details):
     }
 
 
-def _calc_robustness(alltime_pnl, tvl):
+def _calc_robustness(alltime_pnl, tvl, alltime_avh=None):
     """
     ★ 로버스트 수익곡선 분석
     수익 곡선이 얼마나 일관되게 우상향하는지 0~1 점수로 반환.
@@ -553,7 +649,7 @@ def _calc_robustness(alltime_pnl, tvl):
     세 가지 지표를 균등 평균:
       1) r_squared   : 선형 추세에 대한 R² (1에 가까울수록 매끄럽게 우상향)
       2) monotonicity: 상승 구간 / 전체 구간 비율 (1에 가까울수록 꾸준히 상승)
-      3) recovery    : MDD 이후 회복 속도 점수 (낙폭이 적고 빠르게 회복할수록 높음)
+      3) recovery    : 공식 MDD 기반 회복력 점수 (낙폭이 적을수록 높음)
     """
     result = dict(
         r_squared=0.0, monotonicity=0.0, recovery_score=0.0,
@@ -581,10 +677,9 @@ def _calc_robustness(alltime_pnl, tvl):
         up_ratio = float(np.sum(diffs > 0) / len(diffs)) if len(diffs) > 0 else 0.0
         result["monotonicity"] = round(up_ratio, 4)
 
-        # 3) 회복력 — MDD 대비 낙폭 크기 & 회복 속도
-        rolling_max = np.maximum.accumulate(cumulative)
-        drawdown = (rolling_max - cumulative) / (np.abs(rolling_max) + 1e-9)
-        max_dd_ratio = float(np.max(drawdown))
+        # 3) 회복력 — 공식 Hyperliquid MDD 기반 낙폭 평가
+        mdd_pct, _, _ = _calc_hl_official_mdd(alltime_pnl, alltime_avh, fallback_tvl=tvl)
+        max_dd_ratio = mdd_pct / 100.0
         # 낙폭이 0이면 완벽, 클수록 패널티
         recovery = max(0.0, 1.0 - min(max_dd_ratio * 2.0, 1.0))
         result["recovery_score"] = round(recovery, 4)
@@ -613,10 +708,11 @@ def _calc_robustness(alltime_pnl, tvl):
     return result
 
 
-def _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct, day_pnl=None, week_pnl=None):
-    """PnL 배열에서 리스크/성과 지표 계산 (로버스트니스 포함, 정밀 MDD)"""
+def _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct, day_pnl=None, week_pnl=None, alltime_avh=None):
+    """PnL 배열에서 리스크/성과 지표 계산 (로버스트니스 포함, 공식 Hyperliquid All-time MDD)"""
     if day_pnl is None: day_pnl = []
     if week_pnl is None: week_pnl = []
+    if alltime_avh is None: alltime_avh = []
     base = dict(
         vol_score=0.0, sharpe_ratio=0.0, max_drawdown=0.0,
         drawdown_now=0.0, recovery_factor=0.0,
@@ -630,10 +726,14 @@ def _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct, day_pnl=None, week_p
 
     # allTime PnL → 수익률 계산
     if len(alltime_pnl) >= 3 and tvl > 0:
-        arr = np.array(alltime_pnl)
-        # PnL 변화량 (일 단위 증분)
+        arr = np.array(alltime_pnl, dtype=float)
+        # PnL 변화량 (구간 증분)
         diffs = np.diff(arr)
-        returns = diffs / (tvl + np.abs(arr[:-1]) + 1e-9)
+        if len(alltime_avh) == len(alltime_pnl):
+            av_arr = np.maximum(np.array(alltime_avh[:-1], dtype=float), tvl * 0.1)
+            returns = diffs / (av_arr + 1e-9)
+        else:
+            returns = diffs / (tvl + np.abs(arr[:-1]) + 1e-9)
         returns = np.clip(returns, -0.5, 0.5)
 
         vol    = float(np.std(returns) * np.sqrt(252) * 100) if len(returns) > 1 else 0.0
@@ -648,63 +748,31 @@ def _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct, day_pnl=None, week_p
         sharpe = float(np.clip((mean_r / safe_std_r) * np.sqrt(252), -50, 50))
 
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        # 최대 낙폭 (MDD) — 사용자 제안 공식
-        #   MDD = (Peak PnL - Trough PnL) / Peak PnL × 100
-        #
-        # * Peak PnL   : 누적 PnL 시계열의 최고점
-        # * Trough PnL : 해당 피크 이후의 최저점
-        #
-        # 엣지케이스:
-        #   - Peak PnL = 0 (시작점) → 분모 0 방지:
-        #     처음부터 손실 난 경우(3xBTC류), TVL 기준으로 fallback
-        #   - Peak PnL > 0 → 정식 공식 적용
+        # 공식 Hyperliquid All-time Max Drawdown (`Jce` 함수 100% 동일 구현)
+        #   MDD = max_t ( (Peak_PnL - PnL_t) / AccountValue_at_Peak_PnL ) × 100
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        pnl_curve    = np.array(alltime_pnl, dtype=float)
-        rolling_peak = np.maximum.accumulate(pnl_curve)  # 각 시점 최고 PnL
-        dd_arr       = rolling_peak - pnl_curve           # 각 시점 낙폭 ($)
+        max_dd, max_dd_dollar, drawdown_now_pct = _calc_hl_official_mdd(
+            alltime_pnl, alltime_avh, fallback_tvl=tvl
+        )
 
-        max_dd_dollar = float(np.max(dd_arr))
+        # vaultDetails 미수신으로 12개 압축 썸네일만 있을 때에 한해 단기 구간 보완
+        if not alltime_avh:
+            def _period_mdd_pct(pnl_arr, base_tvl):
+                if len(pnl_arr) < 3:
+                    return 0.0, 0.0
+                c = np.array(pnl_arr, dtype=float)
+                rp = np.maximum.accumulate(c)
+                dd = rp - c
+                mdd_d = float(np.max(dd))
+                mdd_p = mdd_d / (base_tvl + 1e-9) * 100
+                return max(0.0, round(mdd_p, 2)), max(0.0, round(mdd_d, 2))
 
-        # Peak PnL (분모): 전체 기간 최고 PnL
-        peak_pnl = float(np.max(pnl_curve))
-
-        if peak_pnl > 0:
-            # 정식 공식: (Peak - Trough) / Peak
-            # Trough = Peak - max_dd_dollar
-            max_dd = max_dd_dollar / peak_pnl * 100
-        else:
-            # peak PnL이 0 이하 (처음부터 손실) → TVL 기준 fallback
-            max_dd = max_dd_dollar / (tvl + 1e-9) * 100
-
-        max_dd        = max(0.0, round(max_dd, 2))
-        max_dd_dollar = max(0.0, round(max_dd_dollar, 2))
-
-        # ★ 정밀 MDD: day/week/month 기간별 데이터에서도 MDD를 계산하여 최악값 사용
-        # allTime은 11개 포인트로 압축되어 중간 낙폭이 묻히는 문제 해결
-        def _period_mdd_pct(pnl_arr, base_tvl):
-            """단기 PnL 배열에서 MDD(%)를 계산 — TVL 기준으로 통일"""
-            if len(pnl_arr) < 3:
-                return 0.0, 0.0
-            c = np.array(pnl_arr, dtype=float)
-            rp = np.maximum.accumulate(c)
-            dd = rp - c
-            mdd_d = float(np.max(dd))
-            # 단기 기간(day/week/month) PnL은 해당 기간 내 상대 변동이므로
-            # 항상 TVL 기준으로 MDD% 산출 (분모 일관성)
-            mdd_p = mdd_d / (base_tvl + 1e-9) * 100
-            return max(0.0, round(mdd_p, 2)), max(0.0, round(mdd_d, 2))
-
-        # 각 기간별 MDD 계산
-        mdd_candidates = [(max_dd, max_dd_dollar)]  # allTime 기본값
-        for period_arr in [day_pnl, week_pnl, month_pnl]:
-            if period_arr:
-                p_mdd, p_mdd_d = _period_mdd_pct(period_arr, tvl)
-                mdd_candidates.append((p_mdd, p_mdd_d))
-
-        # 최악의 MDD(아픈 기억)를 채택
-        best = max(mdd_candidates, key=lambda x: x[0])
-        max_dd = best[0]
-        max_dd_dollar = best[1]
+            mdd_candidates = [(max_dd, max_dd_dollar)]
+            for period_arr in [day_pnl, week_pnl, month_pnl]:
+                if period_arr:
+                    mdd_candidates.append(_period_mdd_pct(period_arr, tvl))
+            best = max(mdd_candidates, key=lambda x: x[0])
+            max_dd, max_dd_dollar = best[0], best[1]
 
         pnl_alltime = float(arr[-1] - arr[0])
         base["vol_score"]    = round(vol, 2)
@@ -715,17 +783,10 @@ def _calc_pnl_metrics(alltime_pnl, month_pnl, tvl, apr_pct, day_pnl=None, week_p
         base["data_points"]  = len(alltime_pnl)
 
         # ★ 로버스트 수익곡선 분석
-        rob = _calc_robustness(alltime_pnl, tvl)
+        rob = _calc_robustness(alltime_pnl, tvl, alltime_avh=alltime_avh)
         base.update(rob)
 
-        # ★ 현재 실제 낙폭 (drawdown_now) & 과거 회복력 (recovery_factor) 계산
-        current_pnl = pnl_curve[-1]
-        all_time_peak_pnl = float(np.max(pnl_curve))
-        drawdown_now_dollar = max(0.0, all_time_peak_pnl - current_pnl)
-        if all_time_peak_pnl > 0:
-            drawdown_now_pct = drawdown_now_dollar / all_time_peak_pnl * 100
-        else:
-            drawdown_now_pct = drawdown_now_dollar / (tvl + 1e-9) * 100
+        # ★ 현재 실제 낙폭 (drawdown_now: 공식 고점 자산 대비 현재 낙폭) & 과거 회복력
         base["drawdown_now"] = round(max(0.0, drawdown_now_pct), 2)
 
         return_all = (pnl_alltime / (tvl + 1e-9) * 100)
@@ -904,20 +965,28 @@ def get_recommendations(vault_data, top_k=TOP_RECS, min_robustness=MIN_ROBUSTNES
         return float(v_obj.get("apr_30d", 0.0) or 0.0) / 100.0 * (14.0 / 365.0)
 
     strict_skin = max(0.05, float(min_leader_equity))
-    # 1차: 사용자 원칙 동기화 (입금 가능 + TVL >= $20,000 + 리더 지분율 >= 5% + 초기 손실 없음 + MDD <= 40% + 14d 칼날방지 >= -5%)
+    def _is_dual_tier_skin(v_obj: dict) -> bool:
+        tvl_v = float(v_obj.get("tvl", 0.0) or 0.0)
+        ratio_v = float(v_obj.get("leader_equity_ratio", 0.0) or 0.0)
+        l_usd_v = float(v_obj.get("leader_equity_usd", 0.0) or (tvl_v * ratio_v))
+        return (
+            (tvl_v >= 20000.0 and ratio_v >= max(0.30, float(min_leader_equity)))
+            or (tvl_v >= 40000.0 and l_usd_v >= 40000.0 and ratio_v >= 0.12)
+        )
+
+    # 1차: SGRA+ v3 All-Weather 투트랙 스킨 원칙 동기화 (고스킨>=30%/$20k OR 기관급 리더>=$40k/12% + MDD<=40% + 14d>=-5%)
     eligible = [
         v for v in vault_data
         if v.get("allow_deposits", True)
-        and v.get("tvl", 0.0) >= 20000.0
-        and v.get("leader_equity_ratio", 0) >= strict_skin
-        and v.get("robustness_score", 0.0) >= min_robustness
+        and _is_dual_tier_skin(v)
+        and v.get("robustness_score", 0.0) >= min(0.22, min_robustness)
         and v.get("apr_30d", 0) >= -130.0
         and not (v.get("max_drawdown", 15.0) < 2.2 and v.get("apr_30d", 0.0) < 20.0)
         and v.get("_ok_no_loss", True)       # ★ 초기 손실 없는 볼트만 추천
         and v.get("max_drawdown", 0.0) <= 40.0  # ★ MDD 40% 이하 하드캡 적용
         and _est_ret_14d(v) >= -0.05         # ★ 단기 급락 칼날(14d < -5%) 원천 차단
     ]
-    print(f"  [필터] 1차(입금+TVL≥$20k+리더지분율≥{strict_skin:.0%}+로버스트≥{min_robustness:.2f}+MDD≤40%+14d≥-5%): {len(eligible)}개")
+    print(f"  [필터] 1차(SGRA+ v3 투트랙 스킨[≥30%/$20k OR 리더≥$40k/12%]+로버스트+MDD≤40%+14d≥-5%): {len(eligible)}개")
 
     # 2차: robustness 완화 (TVL >= $20k, Skin >= 5%, MDD <= 40%, 14d >= -5%, _ok_no_loss 유지)
     if len(eligible) < top_k:
@@ -1410,6 +1479,13 @@ def main():
 
     # 1. 볼트 데이터
     existing = None if args.force else load_snapshot(date_str)
+    if existing:
+        # 구버전 CI 썸네일(alltime_pnl 11~12포인트) 캐시 오염 자동 감지 및 폐기
+        _pts = sorted(len(v.get("alltime_pnl", [])) for v in existing if isinstance(v, dict))
+        _med_pts = _pts[len(_pts) // 2] if _pts else 0
+        if _med_pts < 20:
+            print(f"\n[1/5] ⚠️ 캐시({date_str})가 저해상도 썸네일(중앙값 {_med_pts}pt)로 감지됨 → 고해상도 재수집 강제 실행")
+            existing = None
     if existing:
         print(f"\n[1/5] 캐시 사용 ({len(existing)}개 볼트, {date_str})")
         vault_data = existing

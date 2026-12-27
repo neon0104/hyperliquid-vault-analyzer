@@ -33,6 +33,7 @@ ENV/
 
 # Project specific — 보안 & 로컬 데이터
 .env
+scratch/
 *.xlsx
 vault_data/reports/
 
@@ -65,6 +66,7 @@ my_portfolio.json
 telegram_config.json
 discord_config.json
 vault_data/domain_config.json
+vault_data/gateway_secret.key
 .jwt_secret
 vault_data/auth.db
 *.db
@@ -74,3 +76,4 @@ vault_data/autobot_config.json
 vault_data/autobot_state.json
 vault_data/autobot_exec_log.json
 app-release.apk
+cloudflared.exe

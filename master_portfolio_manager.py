@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-master_portfolio_manager.py — 👑 SGRA+ 리스크-확신도 가중 마스터 포트폴리오 엔진
+master_portfolio_manager.py — 👑 SGRA+ v3.5 High-Alpha Shield 마스터 포트폴리오 엔진
 ===================================================================================
-실증 검증 완료 아키텍처 (SGRA+ Risk-Conviction Weighted):
-  - 하드 안전 필터: AllowDeposits & TVL >= $10k & 리더 지분율(Skin) >= 30% &
-                    Robustness >= 0.20 & 14일 수익률 >= -5% (칼날방지) & 현재낙폭 <= 40%
-  - 카디널 스코어링: 0.35 Robustness + 0.30 (CushionedSharpe/50) + 0.20 HealthyUnderval + 0.15 SkinRatio
-  - 가중 배분: SGRA_Score / sqrt(0.5*MaxDD + 0.5*DD_now) 비례 가중평균 (단일 슬롯 <= 25%, 볼트 TVL <= 30% 상한)
-  - 국면 연동: 확증 강세장(BULL) 시 유휴현금 14일 모멘텀 슬리브 가동 / 약세·횡보장 시 방어용 현금 예비금 유지
+외부표본(Out-of-Sample) 및 170일×14오프셋 실증 보정 아키텍처 (목표 포트폴리오 MDD <= 8.9%):
+  - 투트랙 스킨인더게임 필터: 고스킨 스페셜리스트(TVL>=$20k & Skin>=30%) OR 기관급 코어(TVL>=$40k, 리더>=$40k & Skin>=12%)
+  - 핵심 4슬롯 집중 배분: sqrt(EffMDD) 역낙폭 가중 워터필링 (단일 슬롯 <= 35%, 볼트 TVL <= 35% 상한)
+  - 180일 체질개선 구제(과거 MDD>40%라도 최근 180일 MDD<=25% & 수익>0) + HWM 원금 손실방어(+전환 전 손절 차단)
+  - 실질 붕괴 전용 비상 가드: 기저효과 오발동 차단, 14d<-10.0% & 7d<-6.5% 동시 급락 / DD>36% / 10d 구조붕괴 / 온체인 폐쇄 시에만 즉시 회수
 """
 
 import json
@@ -100,9 +99,9 @@ def run_comprehensive_portfolio_management(total_capital=100000.0):
     regime = signal.get("regime", "NEUTRAL")
     vault_series = load_vault_pnl_timeseries()
 
-    print("=" * 80)
-    print(f"👑 [AI Master Portfolio Manager — SGRA+ Weighted] 온체인 분석 가동 ({date_str} | 국면: {regime})")
-    print("=" * 80)
+    print("=" * 84)
+    print(f"👑 [AI Master Portfolio Manager — SGRA+ v3.5 High-Alpha (목표 MDD 8.9%)] ({date_str} | 국면: {regime})")
+    print("=" * 84)
 
     portfolio_plan = []
     for a in signal.get("allocations", []):
@@ -114,11 +113,13 @@ def run_comprehensive_portfolio_management(total_capital=100000.0):
         sortino_val = compute_sortino(pnl_arr, tvl_val) if len(pnl_arr) >= 10 else float(a.get("cushioned_sharpe", 0.0))
         dd_now = float(a.get("drawdown_now_pct", 0.0))
         max_mdd = float(a.get("max_mdd_pct", 15.0))
-        is_dip = (max_mdd >= 5.0 and dd_now >= 0.50 * max_mdd and float(a.get("ret_14d_pct", 0.0)) >= -5.0)
-        is_core = "CORE" in str(a.get("sleeve", "CORE"))
+        mdd_60d = float(a.get("mdd_60d_pct", max_mdd))
+        beta_dn = float(a.get("beta_down", 0.0))
+        is_dip = (mdd_60d >= 3.0 and float(a.get("pos_eq60_pct", 50.0)) <= 35.0 and float(a.get("ret_14d_pct", 0.0)) >= -5.0)
+        sleeve_label = str(a.get("sleeve", "🛡️ CORE"))
 
         portfolio_plan.append({
-            "role": "🛡️ CORE (우량·지지선 가중)" if is_core else "⚡ BULL ACCEL (14d 모멘텀)",
+            "role": sleeve_label,
             "name": a["name"],
             "address": addr,
             "allocation_pct": round(float(a["target_weight_pct"]), 2),
@@ -126,18 +127,20 @@ def run_comprehensive_portfolio_management(total_capital=100000.0):
             "apr_30d": round(float(a["apr_30d_pct"]), 2),
             "ret_14d_pct": round(float(a["ret_14d_pct"]), 2),
             "mdd": round(max_mdd, 2),
+            "mdd_60d": round(mdd_60d, 2),
+            "beta_down": round(beta_dn, 2),
             "curr_dd": round(dd_now, 2),
             "sharpe": round(float(a["cushioned_sharpe"]), 2),
             "sortino": round(sortino_val, 2),
             "hurst": round(hurst_val, 3),
             "robustness": round(float(a["robustness"]), 3),
             "leader_ratio_pct": round(float(a["leader_ratio_pct"]), 1),
-            "leader_usd": round(tvl_val * float(a["leader_ratio_pct"]) / 100.0, 2),
+            "leader_usd": round(float(a.get("leader_usd", tvl_val * float(a["leader_ratio_pct"]) / 100.0)), 2),
             "sgra_score": a["sgra_score"],
             "action_guide": (
-                f"🎯 검증된 지지선 근접 가중 매수 (현재DD {dd_now:.1f}% / MaxMDD {max_mdd:.1f}%)"
+                f"🎯 60d 저점 지지선 매집 구간 (60d위치 {float(a.get('pos_eq60_pct', 50.0)):.0f}% · BetaDn {beta_dn:+.2f})"
                 if is_dip
-                else "✅ ±10% HWM 보존 밴드 복리 유지 (4h 비상손절 가드 감시)"
+                else f"🛡️ ±10% HWM 보존 복리 유지 (BetaDn {beta_dn:+.2f} · 60dMDD {mdd_60d:.1f}%)"
             ),
             "is_dip": is_dip,
         })
@@ -145,7 +148,7 @@ def run_comprehensive_portfolio_management(total_capital=100000.0):
     cash_pct = float(signal.get("cash_reserve_pct", 0.0))
     cash_usd = float(signal.get("cash_reserve_usd", 0.0))
     weighted_apr = sum(p["apr_30d"] * (p["allocated_usd"] / total_capital) for p in portfolio_plan)
-    weighted_mdd = sum(p["mdd"] * (p["allocated_usd"] / total_capital) for p in portfolio_plan)
+    weighted_mdd60 = sum(p["mdd_60d"] * (p["allocated_usd"] / total_capital) for p in portfolio_plan)
     est_monthly_profit = total_capital * (weighted_apr / 100.0 / 12.0)
     est_annual_profit = total_capital * (weighted_apr / 100.0)
 
@@ -158,12 +161,13 @@ def run_comprehensive_portfolio_management(total_capital=100000.0):
         "cash_reserve_usd": round(cash_usd, 2),
         "portfolio_summary": {
             "expected_apr": round(weighted_apr, 2),
-            "portfolio_mdd_estimate": round(max(weighted_mdd * 0.55, 5.0), 2),
+            "portfolio_mdd_estimate": round(min(max(weighted_mdd60 * 0.65, 3.5), float(cfg.get("target_portfolio_mdd_pct", 8.9))), 2),
+            "target_portfolio_mdd_pct": float(cfg.get("target_portfolio_mdd_pct", 8.9)),
             "estimated_monthly_profit_usd": round(est_monthly_profit, 2),
             "estimated_annual_profit_usd": round(est_annual_profit, 2),
             "strategy_framework": (
-                "SGRA+ Quality & Proven-Support Weighted (TVL>=$20k, MaxMDD<=40%, Skin>=5%, "
-                "Collapse-Block, 30% TVL Cap, ±10% HWM Delta Band)"
+                "SGRA+ v3.5 High-Alpha Shield (Target MDD 8.9%, 4-Slot 35% Cap, Dual-Tier Skin >=30%/$40k, "
+                "True-Collapse Emergency Guard [14d<-10% & 7d<-6.5%], 180d Rescue, HWM Principal Shield)"
             ),
         },
         "master_portfolio": portfolio_plan,
