@@ -15665,5 +15665,54 @@
         "leader_eq": 0.06400557366809485
       }
     ]
+  },
+  "2026-12-31": {
+    "portfolio_value": 189764.73,
+    "daily_pnl": 891.7,
+    "daily_return_pct": 0.4721,
+    "cumulative_pnl": 89764.73,
+    "cumulative_pct": 89.7647,
+    "max_equity_ever": 189764.73,
+    "mdd_pct": 0.0,
+    "risk_score": 0.2489,
+    "n_vaults": 4,
+    "vaults": [
+      {
+        "name": "FuturAI Labs - High Sharpe, Lo",
+        "address": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
+        "alloc_pct": 18.13,
+        "apr_30d": -36.85,
+        "robustness": 0.8118,
+        "undervalue": 1.0,
+        "leader_eq": 0.07706899303942984
+      },
+      {
+        "name": "BitRocket",
+        "address": "0xa415c4ded17cac76a1d81a54d9f4aeb48ffd4dd0",
+        "alloc_pct": 11.2,
+        "apr_30d": 229.77,
+        "robustness": 0.8018,
+        "undervalue": 1.18,
+        "leader_eq": 0.05188943127586111
+      },
+      {
+        "name": "Bunny",
+        "address": "0x5ce0ce4387679de0335a3e8a1c9a7abb4f150a71",
+        "alloc_pct": 20.67,
+        "apr_30d": 697.6,
+        "robustness": 0.7916,
+        "undervalue": 1.378,
+        "leader_eq": 0.07988696346983365
+      },
+      {
+        "name": "FuturAI Labs - High Sharpe, Me",
+        "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
+        "alloc_pct": 50.0,
+        "apr_30d": 18.15,
+        "robustness": 0.6978,
+        "undervalue": 1.003,
+        "leader_eq": 0.058923910350365316
+      }
+    ]
   }
 }
